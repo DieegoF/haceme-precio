@@ -23,7 +23,7 @@
 - Antes de cerrar una tarea: `npm run check` sin errores (lint + tests + build + smoke test del servidor).
 
 ## CI (GitHub Actions)
-- Cada PR corre `.github/workflows/ci.yml`: instalar → lint → tests → build → smoke test.
+- Cada PR corre `.github/workflows/ci.yml`, que usa el CI compartido de `DieegoF/diegodev-ci` (`node-web.yml`): instalar → lint → tests → build → smoke test. Los pasos se cambian allá, no acá.
 - Un PR no está terminado hasta que el CI esté en verde. Si falla, leé el log del paso que falló, corregí, pusheá y repetí hasta que pase. Recién ahí pasale a Diego el link de la vista previa de Railway.
 - Si tocás lógica de precios, promos, links o plata (`src/lib/`), sumá o actualizá el test en `tests/`.
 - No desactives reglas de lint ni borres tests para que el CI pase: arreglá la causa.
