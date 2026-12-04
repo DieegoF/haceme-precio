@@ -108,7 +108,7 @@ export default function ProductForm() {
     const { error } = await supabase.rpc("save_product", { p_id: editing ? id : null, p, r, v: varList });
     setBusy(false);
     if (error) return setErr(friendlyDbError(error));
-    nav("/panel/productos", { replace: true, state: { flash: editing ? "Cambios guardados ✓" : "¡Publicado! Ya podés compartir tu link." } });
+    nav("/panel/productos", { replace: true, state: { flash: editing ? "Cambios guardados ✓" : "¡Publicado! Ya podés compartir tu link.", published: !editing } });
   };
 
   const input = "mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-base outline-none focus:border-zinc-900";

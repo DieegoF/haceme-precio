@@ -68,3 +68,26 @@ describe("promos de la tienda", () => {
     expect(countdown("2026-11-01T00:00:00Z", now)).toBe("00:00:00");
   });
 });
+
+import { gratisCommission, basicoVsGratis } from "../src/lib/plans.js";
+import { countdownParts } from "../src/lib/promo.js";
+
+describe("plans", () => {
+  it("sin comisión antes del 1/1/2027 y 3% después", () => {
+    expect(gratisCommission(100000, new Date("2026-12-31T12:00:00-03:00"))).toBe(0);
+    expect(gratisCommission(100000, new Date("2027-01-01T00:00:00-03:00"))).toBe(3000);
+  });
+  it("el Básico conviene recién arriba de $333.333 con MP", () => {
+    expect(basicoVsGratis(150000)).toEqual({ fee: 4500, best: "gratis", diff: 5500 });
+    expect(basicoVsGratis(330000).best).toBe("gratis");
+    expect(basicoVsGratis(500000)).toEqual({ fee: 15000, best: "basico", diff: 5000 });
+  });
+});
+
+describe("countdownParts", () => {
+  it("separa días, horas, minutos y segundos y no baja de cero", () => {
+    const now = new Date("2026-12-04T00:00:00Z");
+    expect(countdownParts("2026-12-05T02:03:04Z", now)).toEqual({ d: 1, h: 2, m: 3, s: 4 });
+    expect(countdownParts("2026-12-03T00:00:00Z", now)).toEqual({ d: 0, h: 0, m: 0, s: 0 });
+  });
+});
