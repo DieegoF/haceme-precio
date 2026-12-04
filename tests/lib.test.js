@@ -129,3 +129,12 @@ describe("funciones", () => {
     expect(toggle({ offers: false }, "offers", true)).toEqual({});
   });
 });
+
+import { monthlyCompare } from "../src/lib/plans.js";
+describe("comparación de costos", () => {
+  it("10 ventas de $45.000: Tiendanube Esencial vs Haceme Precio", () => {
+    const r = monthlyCompare(10, 45000, new Date("2026-12-10T12:00:00-03:00"));
+    expect(r).toEqual({ volume: 450000, them: 38999, gratis: 0, gratis2027: 13500, basico: 10000 });
+    expect(monthlyCompare(10, 45000, new Date("2027-02-01T12:00:00-03:00")).gratis).toBe(13500);
+  });
+});

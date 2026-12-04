@@ -4,6 +4,7 @@ import { ArrowLeft, Minus, Plus, ShoppingBag, Store, Trash2, Truck } from "lucid
 import { useCart, lineKey, placeOrder, orderError, payOrder } from "../lib/cart.js";
 import { savedBuyer, saveBuyer } from "../lib/offers.js";
 import { fmt } from "../lib/format.js";
+import { EmptyTag } from "./Moments.jsx";
 
 // Barra flotante «Ver carrito» para la vidriera.
 export function CartBar({ seller, store }) {
@@ -60,7 +61,7 @@ export default function CartSheet({ seller, store, onClose }) {
         <p className="text-[13px] text-zinc-500">en {seller.name}</p>
 
         {cart.items.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-zinc-500">Todavía no agregaste nada.</p>
+          <div className="mt-8 text-center"><EmptyTag /><p className="mt-2 text-sm text-zinc-500">Todavía no agregaste nada.</p></div>
         ) : (
           <form onSubmit={submit}>
             <ul className="mt-4 divide-y divide-zinc-100">

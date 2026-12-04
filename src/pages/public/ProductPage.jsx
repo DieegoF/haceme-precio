@@ -15,6 +15,7 @@ import { Stars, useSellerReviews } from "../../components/Reviews.jsx";
 import { avgText } from "../../lib/reviews.js";
 import ReportButton from "../../components/ReportButton.jsx";
 import { LOGO_HORIZ } from "../../prototype/brand.js";
+import { Loader } from "../../components/Moments.jsx";
 
 export default function ProductPage() {
   const { sellerSlug, productSlug } = useParams();
@@ -44,7 +45,7 @@ export default function ProductPage() {
     } catch { /* el usuario canceló */ }
   };
 
-  if (state.loading) return <Phone><p className="py-24 text-center text-sm text-zinc-500">Cargando…</p></Phone>;
+  if (state.loading) return <Phone><Loader className="py-24" /></Phone>;
   const { seller, product: p } = state;
   if (!p) return (
     <Phone>

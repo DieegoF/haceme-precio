@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, Link2, BellRing, Lock, Zap, Repeat2, Share2, Store, ShieldCheck, Check, ChevronDown, MessageCircle, ShoppingBag, Clock3, X } from "lucide-react";
 import { LOGO_HORIZ } from "../prototype/brand.js";
-import { basicoVsGratis } from "../lib/plans.js";
+import { basicoVsGratis, monthlyCompare, COMPETITOR } from "../lib/plans.js";
 
 // Landing pública (responsive). No depende del prototipo: carga liviana.
 const PLANS = [
@@ -31,6 +31,7 @@ export default function Landing() {
       <How />
       <Features />
       <ForWho />
+      <Compare />
       <Plans />
       <Safety />
       <Faq />
@@ -230,6 +231,38 @@ function ForWho() {
             </div>
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+// Comparación de costos: datos del competidor en src/lib/plans.js (con fuente y fecha).
+function Compare() {
+  const r = monthlyCompare(10, 45000);
+  return (
+    <section className="bg-white py-16 lg:py-24">
+      <div className={`${wrap} text-center`}>
+        <h2 className="font-display text-3xl font-black sm:text-5xl">Lo que vendés, queda para vos.</h2>
+        <p className="mx-auto mt-3 max-w-xl text-[16px] text-zinc-600">Si vendés 10 camperas de {fmtArs(45000)} en un mes, esto pagás por la plataforma:</p>
+        <div className="mx-auto mt-10 grid max-w-3xl items-center gap-6 sm:grid-cols-[1fr_auto_1fr]">
+          <div>
+            <p className="font-display text-5xl font-black tabular-nums text-zinc-400 sm:text-6xl">+{fmtArs(r.them)}</p>
+            <p className="mt-2 text-[14px] font-semibold text-zinc-500">{COMPETITOR.name} · plan {COMPETITOR.plan}</p>
+            <p className="text-[12px] text-zinc-400">{fmtArs(COMPETITOR.monthly)} por mes + {COMPETITOR.pct}% de cada venta</p>
+          </div>
+          <span aria-hidden="true" className="mx-auto h-px w-24 bg-zinc-300 sm:h-28 sm:w-px" />
+          <div>
+            <p className="font-display text-5xl font-black tabular-nums text-hpred sm:text-6xl">{fmtArs(r.gratis)}</p>
+            <p className="mt-2 text-[14px] font-semibold">Haceme Precio · plan Gratis</p>
+            <p className="text-[12px] text-zinc-500">{r.gratis === 0 ? "Sin costo fijo y sin comisión hasta fin de año" : `${fmtArs(r.gratis)} solo si cobraste todo con Mercado Pago`}</p>
+          </div>
+        </div>
+        <p className="mx-auto mt-8 max-w-2xl text-[14px] text-zinc-600">
+          Desde el 1/1/2027 el Gratis cobra 3% solo de lo que cobrás con Mercado Pago en la app ({fmtArs(r.gratis2027)} si fueran las 10). En efectivo o transferencia, {fmtArs(0)}. Y si vendés seguido, el Básico es {fmtArs(r.basico)} fijos sin comisión.
+        </p>
+        <p className="mx-auto mt-4 max-w-2xl text-[11px] text-zinc-400">
+          Precio de {COMPETITOR.name} según su <a href={COMPETITOR.source} target="_blank" rel="noreferrer" className="underline">página oficial de planes</a>, pago mensual, ventas cobradas con medios que no son su Pago Nube. Consultado el {COMPETITOR.checked}. En ambos casos el costo de Mercado Pago va aparte.
+        </p>
       </div>
     </section>
   );
