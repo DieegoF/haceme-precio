@@ -10,9 +10,10 @@ import { LOGO_HORIZ } from "../../prototype/brand.js";
 import NotFound from "../NotFound.jsx";
 import ReportButton from "../../components/ReportButton.jsx";
 import { CartBar } from "../../components/CartSheet.jsx";
-import { PromoBanner, FreeShipNote, StoreFaq } from "../../components/StoreExtras.jsx";
+import { PromoBanner, PromoEnds, FreeShipNote, StoreFaq } from "../../components/StoreExtras.jsx";
 import { priceFor, offPct, trackVisit } from "../../lib/promo.js";
 import { RatingBadge, ReviewList, useSellerReviews } from "../../components/Reviews.jsx";
+import { Loader } from "../../components/Moments.jsx";
 
 // Vidriera del vendedor: todo lo que tiene publicado, en un solo link.
 export default function SellerPage() {
@@ -35,7 +36,7 @@ export default function SellerPage() {
   }, [sellerSlug]);
   const reviews = useSellerReviews(state.seller?.id);
 
-  if (state.loading) return <Phone><p className="py-24 text-center text-sm text-zinc-500">Cargando…</p></Phone>;
+  if (state.loading) return <Phone><Loader className="py-24" /></Phone>;
   if (!state.seller) return <NotFound />;
   const { seller, products } = state;
   const active = products.filter((p) => p.status === "activa");
@@ -75,6 +76,8 @@ export default function SellerPage() {
         <p className="px-6 py-16 text-center text-sm text-zinc-500">Todavía no hay publicaciones. ¡Volvé pronto!</p>
       ) : (
         <>
+        {seller.store && <PromoBanner big store={seller.store} className="mx-4 mt-4 lg:mx-8 lg:max-w-xl"
+          onSee={(scope) => { setCol(collections.includes(scope) ? scope : "Todo"); document.getElementById("productos")?.scrollIntoView({ behavior: "smooth" }); }} />}
         {seller.store && collections.length > 1 && (hasLiq || collections.length > 2) && (
           <div className="mt-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:px-8 [scrollbar-width:none]">
             {collections.map((c) => (
@@ -83,7 +86,7 @@ export default function SellerPage() {
             ))}
           </div>
         )}
-        <ul className="mt-4 grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5 lg:px-8 xl:grid-cols-5 2xl:grid-cols-6">
+        <ul id="productos" className="mt-4 scroll-mt-4 grid grid-cols-2 gap-3 px-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5 lg:px-8 xl:grid-cols-5 2xl:grid-cols-6">
           {shown.map((p) => { const pr = priceFor(p, seller.store); const off = offPct(pr.price, pr.was); return (
             <li key={p.id}>
               <Link to={`/${seller.slug}/${p.slug}`} className="block overflow-hidden rounded-2xl bg-white ring-1 ring-zinc-200">
@@ -93,11 +96,12 @@ export default function SellerPage() {
                     : p.mode === "fijo" && p.stock <= 0 ? <span className="absolute left-2 top-2 rounded-full bg-zinc-700 px-2 py-0.5 text-[10px] font-bold text-white">Sin stock</span>
                     : p.liquidation ? <span className="absolute left-2 top-2 rounded-full bg-hpred px-2 py-0.5 text-[10px] font-bold text-white">🔥 Liquidación</span>
                     : seller.store && p.mode === "oferta" ? <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-bold text-white">🤝 Acepta ofertas</span>
-                    : off > 0 ? <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${pr.promo ? "bg-hpred" : "bg-ink"}`}>-{off}%</span> : null}
+                    : off > 0 ? <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${pr.promo ? "bg-[#FFD731] !text-ink ring-1 ring-ink" : "bg-ink"}`}>-{off}%</span> : null}
                 </div>
                 <div className="p-2.5">
                   <p className="line-clamp-2 text-[13px] font-medium leading-snug">{p.title}</p>
                   <p className="mt-1 text-[15px] font-extrabold">{fmt(pr.price)} {pr.was && <span className="text-[12px] font-medium text-zinc-400 line-through">{fmt(pr.was)}</span>}</p>
+                  {pr.promo && <PromoEnds store={seller.store} />}
                 </div>
               </Link>
             </li>
@@ -138,7 +142,6 @@ function StoreHeader({ seller, store, reviews }) {
         <FreeShipNote store={store} className="mt-1" />
         </div>
         <div className="lg:w-[380px] lg:shrink-0">
-        <PromoBanner store={store} className="mt-3 lg:max-w-none" />
         {store.whatsapp && (
           <a href={waLink(store.whatsapp, `¡Hola ${seller.name}! Vi tu tienda en Haceme Precio 🙂`)} target="_blank" rel="noreferrer"
             style={{ backgroundColor: store.color }} className="mt-3 flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl text-[14px] font-semibold text-white">

@@ -4,6 +4,7 @@ import { ArrowLeft, Minus, Plus, ShoppingBag, Store, Trash2, Truck } from "lucid
 import { useCart, lineKey, placeOrder, orderError, payOrder } from "../lib/cart.js";
 import { savedBuyer, saveBuyer } from "../lib/offers.js";
 import { fmt } from "../lib/format.js";
+import { EmptyTag } from "./Moments.jsx";
 
 // Barra flotante «Ver carrito» para la vidriera.
 export function CartBar({ seller, store }) {
@@ -60,7 +61,7 @@ export default function CartSheet({ seller, store, onClose }) {
         <p className="text-[13px] text-zinc-500">en {seller.name}</p>
 
         {cart.items.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-zinc-500">Todavía no agregaste nada.</p>
+          <div className="mt-8 text-center"><EmptyTag /><p className="mt-2 text-sm text-zinc-500">Todavía no agregaste nada.</p></div>
         ) : (
           <form onSubmit={submit}>
             <ul className="mt-4 divide-y divide-zinc-100">
@@ -78,7 +79,7 @@ export default function CartSheet({ seller, store, onClose }) {
                           <span className="w-6 text-center text-[14px] font-semibold">{i.qty}</span>
                           <button type="button" onClick={() => cart.setQty(k, i.qty + 1)} disabled={i.qty >= (i.max || 20)} className="px-2.5 py-1.5 disabled:opacity-30" aria-label="Más"><Plus size={14} /></button>
                         </div>
-                        <span className="text-[15px] font-bold">{fmt(i.price * i.qty)}</span>
+                        <span className="text-[15px] font-bold">{fmt(i.unit * i.qty)}</span>{i.unit < i.price && <span className="block text-[11px] font-semibold text-emerald-700">Pack: -{Math.round((1 - i.unit / i.price) * 100)}%</span>}
                       </div>
                     </div>
                   </li>

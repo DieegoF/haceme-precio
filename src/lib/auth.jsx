@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { supabase } from "./supabase.js";
+import { Loader } from "../components/Moments.jsx";
 
 const AuthCtx = createContext({ session: null, loading: true });
 
@@ -22,7 +23,7 @@ export const useAuth = () => useContext(AuthCtx);
 export function RequireAuth({ children }) {
   const { session, loading } = useAuth();
   const loc = useLocation();
-  if (loading) return <p className="p-8 text-center text-sm text-zinc-500">Cargando…</p>;
+  if (loading) return <Loader />;
   if (!session) return <Navigate to={`/ingresar?volver=${encodeURIComponent(loc.pathname)}`} replace />;
   return children;
 }

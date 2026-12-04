@@ -6,6 +6,7 @@ import { sellerOrderAction, orderError, ORDER_STATUS } from "../../lib/cart.js";
 import { useNow, left, waLink } from "../../lib/offers.js";
 import { fmt } from "../../lib/format.js";
 import Resumen from "./Resumen.jsx";
+import { Loader, EmptyTag } from "../../components/Moments.jsx";
 
 // Pedidos de la tienda: nuevos (stock reservado 24 h), confirmados y el historial.
 export default function Pedidos() {
@@ -17,14 +18,14 @@ export default function Pedidos() {
 
   const load = async () => {
     const { data, error } = await supabase.from("orders")
-      .select("id, code, status, buyer_name, buyer_contact, delivery, address, note, total, free_shipping, pay_mode, payment_status, expires_at, created_at, cancelled_by, order_items(title, photo, color, size, qty, unit_price)")
+      .select("id, code, status, buyer_name, buyer_contact, delivery, address, note, total, free_shipping, pay_mode, payment_status, payment_method, transfer_notified_at, expires_at, created_at, cancelled_by, order_items(title, photo, color, size, qty, unit_price)")
       .order("created_at", { ascending: false }).limit(100);
     if (error) setErr("No pudimos cargar tus pedidos. Recargá la página.");
     else { setErr(""); setOrders(data); setTick((t) => t + 1); }
   };
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!orders) return <p className="py-20 text-center text-sm text-zinc-500">{err || "Cargando pedidos…"}</p>;
+  if (!orders) return err ? <p className="py-20 text-center text-sm text-zinc-500">{err}</p> : <Loader label="Cargando pedidos…" />;
   const nuevos = orders.filter((o) => o.status === "reservado" && new Date(o.expires_at) > now);
   const confirmados = orders.filter((o) => o.status === "confirmado");
   const historial = orders.filter((o) => !nuevos.includes(o) && !confirmados.includes(o));
@@ -36,7 +37,8 @@ export default function Pedidos() {
       <h2 className="mt-8 font-display text-xl font-extrabold">Pedidos</h2>
       {err && <p className="mt-2 text-sm font-semibold text-hpred">{err}</p>}
       {!orders.length && (
-        <div className="mt-6 rounded-2xl bg-zinc-50 p-5 text-sm text-zinc-600 ring-1 ring-zinc-200">
+        <div className="mt-6 rounded-2xl bg-zinc-50 p-5 text-center text-sm text-zinc-600 ring-1 ring-zinc-200">
+          <EmptyTag className="mb-2" />
           Todavía no tenés pedidos. Compartí el link de tu tienda: <b>/{seller.slug}</b>. Cuando alguien compre, te llega un mail y aparece acá.
         </div>
       )}
@@ -68,11 +70,14 @@ function OrderCard({ o, seller, now, onDone, compact }) {
   const lines = o.order_items.map((i) => `• ${i.qty} × ${i.title}${i.color || i.size ? ` (${[i.color, i.size && `talle ${i.size}`].filter(Boolean).join(", ")})` : ""}`).join("\n");
   const msg = `¡Hola ${o.buyer_name}! Te escribo de ${seller.name} por tu pedido #${o.code}:\n${lines}\nTotal: ${fmt(o.total)}.\n`;
 
-  const run = async (action) => {
+  const [ask, setAsk] = useState(false); // «¿Cómo te pagó?» al marcar entregado
+  const run = async (action, method = null) => {
     setBusy(true); setErr("");
-    try { await sellerOrderAction(o.id, action); await onDone(); } catch (e) { setErr(orderError(e)); }
-    setBusy(false); setConfirm(false);
+    try { await sellerOrderAction(o.id, action, method); await onDone(); } catch (e) { setErr(orderError(e)); }
+    setBusy(false); setConfirm(false); setAsk(false);
   };
+  const needsMethod = o.payment_status !== "pagado" && !o.payment_method;
+  const transferPending = o.pay_mode === "transferencia" && o.payment_method !== "transferencia";
   const open = ["reservado", "confirmado"].includes(status);
 
   return (
@@ -86,6 +91,8 @@ function OrderCard({ o, seller, now, onDone, compact }) {
         <div className="flex shrink-0 flex-col items-end gap-1">
           <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.tone}`}>{status === "reservado" ? `Vence en ${left(o.expires_at, now)}` : st.label}</span>
           {o.payment_status === "pagado" ? <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${status === "cancelado" ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"}`}>{status === "cancelado" ? "Pagado sin stock: devolvé el dinero" : "Pagado ✓"}</span>
+            : transferPending && ["reservado", "confirmado"].includes(status) ? <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800">{o.transfer_notified_at ? "Avisó que transfirió" : "Va a transferir"}</span>
+            : o.payment_method === "transferencia" ? <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">Transferencia recibida</span>
             : o.pay_mode === "mp" && status === "reservado" ? <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800">Esperando el pago</span> : null}
         </div>
       </div>
@@ -110,7 +117,22 @@ function OrderCard({ o, seller, now, onDone, compact }) {
           <a href={waLink(o.buyer_contact, msg)} target="_blank" rel="noreferrer" className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#25D366] text-[14px] font-semibold text-white">
             <MessageCircle size={16} /> Escribirle por WhatsApp
           </a>
-          {confirm ? (
+          {transferPending && (
+            <>
+              <button disabled={busy} onClick={() => run("recibido")} className="mt-2 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-emerald-600 text-[14px] font-semibold text-white">Me llegó la transferencia</button>
+              <p className="mt-1 text-[11px] text-zinc-500">Tocalo solo cuando veas la plata en tu cuenta. No te guíes por capturas.</p>
+            </>
+          )}
+          {ask ? (
+            <div className="mt-2">
+              <p className="text-[13px] font-semibold">¿Cómo te pagó?</p>
+              <div className="mt-1 grid grid-cols-3 gap-2">
+                <button disabled={busy} onClick={() => run("entregado", "efectivo")} className="min-h-[42px] rounded-xl text-[13px] font-semibold ring-1 ring-zinc-300">Efectivo</button>
+                <button disabled={busy} onClick={() => run("entregado", "transferencia")} className="min-h-[42px] rounded-xl text-[13px] font-semibold ring-1 ring-zinc-300">Transferencia</button>
+                <button disabled={busy} onClick={() => run("entregado")} className="min-h-[42px] rounded-xl text-[13px] font-semibold text-zinc-500 ring-1 ring-zinc-200">No anotar</button>
+              </div>
+            </div>
+          ) : confirm ? (
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button onClick={() => setConfirm(false)} className="min-h-[42px] rounded-xl text-[13px] font-semibold ring-1 ring-zinc-300">No</button>
               <button disabled={busy} onClick={() => run("cancelar")} className="min-h-[42px] rounded-xl bg-rose-600 text-[13px] font-semibold text-white">Sí, cancelar y liberar stock</button>
@@ -120,7 +142,7 @@ function OrderCard({ o, seller, now, onDone, compact }) {
               <button disabled={busy} onClick={() => setConfirm(true)} className="min-h-[42px] rounded-xl text-[13px] font-semibold ring-1 ring-zinc-300">Cancelar</button>
               {status === "reservado"
                 ? <button disabled={busy} onClick={() => run("confirmar")} className="min-h-[42px] rounded-xl bg-ink text-[13px] font-semibold text-white">Confirmar pedido</button>
-                : <button disabled={busy} onClick={() => run("entregado")} className="min-h-[42px] rounded-xl bg-ink text-[13px] font-semibold text-white">Ya lo entregué</button>}
+                : <button disabled={busy} onClick={() => (needsMethod ? setAsk(true) : run("entregado"))} className="min-h-[42px] rounded-xl bg-ink text-[13px] font-semibold text-white">Ya lo entregué</button>}
             </div>
           )}
         </>

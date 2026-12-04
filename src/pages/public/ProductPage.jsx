@@ -5,8 +5,9 @@ import { getProduct, getSellerBySlug } from "../../lib/publicData.js";
 import { fmt } from "../../lib/format.js";
 import Gallery from "../../components/Gallery.jsx";
 import BuyerOffer from "../../components/BuyerOffer.jsx";
+import { isOn } from "../../lib/features.js";
 import StoreBuy from "../../components/StoreBuy.jsx";
-import { PromoBanner, FreeShipNote } from "../../components/StoreExtras.jsx";
+import { PromoBanner, FreeShipNote, HowToPay } from "../../components/StoreExtras.jsx";
 import { priceFor, offPct, trackVisit, activePromo, inScope } from "../../lib/promo.js";
 import { StoreAvatar } from "../../components/StoreBrand.jsx";
 import { Phone } from "../../components/Brand.jsx";
@@ -14,6 +15,7 @@ import { Stars, useSellerReviews } from "../../components/Reviews.jsx";
 import { avgText } from "../../lib/reviews.js";
 import ReportButton from "../../components/ReportButton.jsx";
 import { LOGO_HORIZ } from "../../prototype/brand.js";
+import { Loader } from "../../components/Moments.jsx";
 
 export default function ProductPage() {
   const { sellerSlug, productSlug } = useParams();
@@ -43,7 +45,7 @@ export default function ProductPage() {
     } catch { /* el usuario canceló */ }
   };
 
-  if (state.loading) return <Phone><p className="py-24 text-center text-sm text-zinc-500">Cargando…</p></Phone>;
+  if (state.loading) return <Phone><Loader className="py-24" /></Phone>;
   const { seller, product: p } = state;
   if (!p) return (
     <Phone>
@@ -69,6 +71,7 @@ export default function ProductPage() {
       <div className="lg:grid lg:grid-cols-2 lg:gap-10 lg:px-8 lg:pt-4">
       <div className="relative lg:sticky lg:top-4 lg:self-start lg:overflow-hidden lg:rounded-3xl">
         <Gallery key={gallery.join("|")} photos={gallery} alt={p.title} />
+        {pr.promo && off > 0 && !sold && <span aria-hidden="true" className="absolute right-3 top-3 rotate-6 rounded-xl border-[1.5px] border-ink bg-[#FFD731] px-2.5 py-1 font-marker text-2xl text-ink">-{off}%</span>}
         {sold && <div className="absolute inset-0 flex items-center justify-center bg-white/60"><span className="rotate-[-8deg] rounded-xl bg-ink px-5 py-2 font-display text-2xl font-black text-white">VENDIDO</span></div>}
       </div>
 
@@ -81,9 +84,11 @@ export default function ProductPage() {
         </div>
         <h1 className="mt-2 font-display text-[22px] font-extrabold leading-tight">{p.title}</h1>
         <p className="mt-1 text-3xl font-black">{fmt(pr.price)} {off > 0 && <span className="align-middle text-base font-semibold text-zinc-400 line-through">{fmt(pr.was)}</span>} {off > 0 && <span className="align-middle rounded-full bg-hpred px-2 py-0.5 text-[12px] font-bold text-white">-{off}%</span>}</p>
+        {pr.promo && off > 0 && !sold && <p className="text-[14px] font-bold text-emerald-700">Ahorrás {fmt(pr.was - pr.price)}</p>}
         {!sold && <p className="text-[13px] text-zinc-600">{p.liquidation ? "Remate de stock · hasta agotar" : fixed ? "Precio fijo · nuevo con etiqueta" : "Precio publicado · podés hacer tu oferta"}</p>}
         {fixed && store && !sold && <>{(() => { const pm = activePromo(store); return pm && !p.liquidation && inScope(p, pm) ? <PromoBanner store={store} className="mt-3" /> : null; })()}<FreeShipNote store={store} className="mt-2" /></>}
         {!sold && (fixed ? <StoreBuy product={p} seller={seller} store={store} price={pr.price} color={color} onColor={setColor} /> : <BuyerOffer product={p} seller={seller} />)}
+        {!sold && store && isOn(seller, "how_to_pay") && <HowToPay store={store} />}
 
         <ul className="mt-4 space-y-2 text-[14px] text-zinc-700">
           {store ? (

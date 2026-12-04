@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase.js";
 import { buyerToken } from "./offers.js";
+import { packUnit } from "./packs.js";
 
 // Carrito del comprador: vive en su navegador, uno por tienda. Precio y stock los vuelve a decidir el servidor.
 const KEY = (sellerId) => `hp_cart_${sellerId}`;
@@ -34,9 +35,12 @@ export function useCart(sellerId) {
   const setQty = (k, qty) => write(sellerId, read(sellerId).map((i) => (lineKey(i) === k ? { ...i, qty: Math.max(1, Math.min(i.max || 20, qty)) } : i)));
   const remove = (k) => write(sellerId, read(sellerId).filter((i) => lineKey(i) !== k));
   const clear = () => write(sellerId, []);
+  // Precio por unidad con el pack aplicado (cuenta todas las unidades del mismo producto, como el servidor).
+  const perProduct = items.reduce((m, i) => ({ ...m, [i.product_id]: (m[i.product_id] || 0) + i.qty }), {});
+  const priced = items.map((i) => ({ ...i, unit: i.tiers && !i.liquidation ? packUnit(i.list ?? i.price, i.price, i.tiers, perProduct[i.product_id]) : i.price }));
   const count = items.reduce((t, i) => t + i.qty, 0);
-  const total = items.reduce((t, i) => t + i.qty * i.price, 0);
-  return { items, add, setQty, remove, clear, count, total };
+  const total = priced.reduce((t, i) => t + i.qty * i.unit, 0);
+  return { items: priced, add, setQty, remove, clear, count, total };
 }
 
 // Pedidos del comprador
@@ -69,9 +73,19 @@ export async function payOrder(id) {
 export async function syncOrderPayment(id) {
   await supabase.functions.invoke("mp-checkout", { body: { action: "sync", order_id: id, token: buyerToken() } }).catch(() => {});
 }
+// Transferencia al alias del vendedor: el comprador la elige y después avisa «Ya transferí».
+export async function chooseTransfer(id) {
+  const { error } = await supabase.rpc("choose_transfer", { p_order: id, p_token: buyerToken() });
+  if (error) throw error;
+}
+export async function notifyTransfer(id) {
+  const { error } = await supabase.rpc("notify_transfer", { p_order: id, p_token: buyerToken() });
+  if (error) throw error;
+}
 // Pedidos del vendedor
-export async function sellerOrderAction(id, action) {
-  const { data, error } = await supabase.rpc("seller_order_action", { p_order: id, p_action: action });
+// method: cómo le pagaron al confirmar o entregar ('efectivo' | 'transferencia'); lo de MP lo anota el webhook.
+export async function sellerOrderAction(id, action, method = null) {
+  const { data, error } = await supabase.rpc("seller_order_action", { p_order: id, p_action: action, p_method: method });
   if (error) throw error;
   return data;
 }
@@ -87,6 +101,7 @@ const MSG = {
   NO_TIENDA: "Esta tienda no está tomando pedidos ahora.",
   YA_NO_VALE: "Este pedido ya cambió de estado. Actualizá la página.",
   NO_ENCONTRADO: "No encontramos ese pedido.",
+  SIN_TRANSFERENCIA: "Esta tienda no tiene transferencia. Elegí otra forma de pago.",
 };
 export function orderError(e) {
   const m = e?.message || "";

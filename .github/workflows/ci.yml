@@ -1,0 +1,20 @@
+# CI de Haceme Precio: usa el CI compartido de diegodev (DieegoF/diegodev-ci).
+# Corre en cada PR y en cada push a main: instalar → lint → tests → build → smoke.
+# Si algo falla, el PR no se mergea y Railway no deploya (con "Wait for CI" activado).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: DieegoF/diegodev-ci/.github/workflows/node-web.yml@v1
+    with:
+      node-version: "20"
+      require: "lint test build smoke"

@@ -13,6 +13,8 @@ const PLANS = {
 };
 
 // Login sin contraseña: email → código de 6 números (plantilla con {{ .Token }} vía Resend). El link también funciona.
+import { supportLink } from "./Ayuda.jsx";
+import { LOGO_HORIZ } from "../prototype/brand.js";
 export default function Login() {
   const { session } = useAuth();
   const [params] = useSearchParams();
@@ -74,14 +76,15 @@ export default function Login() {
     if (error) setErr("No pudimos abrir Google. Probá de nuevo o entrá con tu email.");
   };
 
+  // Login en tarjeta (referencia Monarch): fondo gris cálido, logo arriba y el formulario en una tarjeta blanca.
   return (
-    <Phone>
-      <BrandBar />
-      <main className="px-5 pb-10 pt-8">
+    <div className="flex min-h-screen flex-col items-center bg-[#F2F0EC] px-4 pt-8 sm:pt-14">
+      <Link to="/" aria-label="Haceme Precio, inicio"><img src={LOGO_HORIZ} alt="Haceme Precio" className="h-8 w-auto" /></Link>
+      <main className="mt-6 w-full max-w-md rounded-3xl bg-white px-5 pb-7 pt-6 shadow-sm ring-1 ring-zinc-200 sm:px-8">
         {plan && <p className="mb-3 inline-block rounded-full bg-kraft-50 px-3 py-1 text-[12px] font-semibold text-kraft-700 ring-1 ring-kraft-200">Plan elegido: {PLANS[plan]}</p>}
         {step === "email" ? (
           <form onSubmit={sendCode}>
-            <h1 className="font-display text-2xl font-extrabold">Entrá a Haceme Precio</h1>
+            <h1 className="-mx-5 border-b border-zinc-200 px-5 pb-4 font-display text-2xl font-extrabold sm:-mx-8 sm:px-8">Entrá a Haceme Precio</h1>
             <button type="button" onClick={google} className="mt-5 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl bg-white text-[16px] font-semibold ring-1 ring-zinc-300 hover:bg-zinc-50">
               <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
               Continuar con Google
@@ -97,8 +100,8 @@ export default function Login() {
           </form>
         ) : (
           <form onSubmit={verify}>
-            <h1 className="font-display text-2xl font-extrabold">Revisá tu email</h1>
-            <p className="mt-1 text-sm text-zinc-600">Te mandamos un código a <b>{email}</b>. Si no aparece, mirá en spam o promociones.</p>
+            <h1 className="-mx-5 border-b border-zinc-200 px-5 pb-4 font-display text-2xl font-extrabold sm:-mx-8 sm:px-8">Revisá tu email</h1>
+            <p className="mt-4 text-sm text-zinc-600">Te mandamos un código a <b>{email}</b>. Si no aparece, mirá en spam o promociones.</p>
             <label className="mt-6 block text-sm font-semibold" htmlFor="code">Código de 6 números</label>
             <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" className={input + " text-center font-mono text-2xl tracking-[0.4em]"} />
@@ -112,7 +115,8 @@ export default function Login() {
           </form>
         )}
       </main>
-    </Phone>
+      <p className="mt-5 pb-8 text-center text-[13px] text-zinc-600">¿No podés entrar? <a href={supportLink("¡Hola! No puedo entrar a Haceme Precio.")} target="_blank" rel="noreferrer" className="font-semibold text-hpred underline">Escribinos por WhatsApp</a></p>
+    </div>
   );
 }
 
