@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { Camera, Images, X, Lock, Loader2, ArrowLeft } from "lucide-react";
+import { isOn } from "../../lib/features.js";
 import { supabase } from "../../lib/supabase.js";
 import { uploadPhoto, removePhotos } from "../../lib/photos.js";
 import { fmt, parseMoney, moneyInput } from "../../lib/format.js";
@@ -13,6 +14,8 @@ const CONDITIONS = ["Nuevo", "Como nuevo", "Usado"];
 const MAX_PHOTOS = 6;
 
 // Cargar o editar un producto. Las reglas (mínimo y venta automática) se guardan aparte, en la tabla privada.
+const DEFAULT_PACKS = [{ q: 2, pct: 10, best: false }, { q: 3, pct: 15, best: true }];
+
 export default function ProductForm() {
   const { id } = useParams();
   const editing = Boolean(id);
@@ -26,7 +29,7 @@ export default function ProductForm() {
   const [photos, setPhotos] = useState([]);
   const [uploading, setUploading] = useState(0);
   const [f, setF] = useState({ title: "", price: "", floor: "", autoOn: true, autoPct: 95, condition: isStore ? "Nuevo" : "Usado", category: "", description: "", location: "", shipping: false, shippingNote: "", stock: 1,
-    mode: isStore ? "fijo" : "oferta", compareAt: "", collection: "", liquidation: false });
+    mode: isStore ? "fijo" : "oferta", compareAt: "", collection: "", liquidation: false, packsOn: false, packs: DEFAULT_PACKS });
   const [variants, setVariants] = useState({ colors: [], sizes: [], stock: {} });
   const [photoColor, setPhotoColor] = useState({}); // url -> color (vacío = todos los colores)
   const [busy, setBusy] = useState(false);
@@ -46,6 +49,7 @@ export default function ProductForm() {
         category: data.category || "", description: data.description || "", location: data.location || "",
         shipping: data.shipping_enabled, shippingNote: data.shipping_note || "", stock: data.stock,
         mode: data.mode, compareAt: data.compare_at ? moneyInput(data.compare_at) : "", collection: data.collection || "", liquidation: Boolean(data.liquidation),
+        packsOn: Array.isArray(data.qty_tiers) && data.qty_tiers.length > 0, packs: data.qty_tiers?.length ? data.qty_tiers : DEFAULT_PACKS,
       });
       if (data.has_variants) setVariants(fromVariants(data.product_variants || []));
       const pc = {};
@@ -105,7 +109,11 @@ export default function ProductForm() {
       liquidation: isStore && fixed && f.liquidation, color_photos: colorPhotos,
     };
     const r = fixed ? null : { floor_price: floor, auto_accept_pct: f.autoOn ? f.autoPct : "" };
-    const { error } = await supabase.rpc("save_product", { p_id: editing ? id : null, p, r, v: varList });
+    const { data: pid, error } = await supabase.rpc("save_product", { p_id: editing ? id : null, p, r, v: varList });
+    if (!error && isStore && fixed) {
+      const { error: e2 } = await supabase.rpc("set_qty_tiers", { p_product: pid, p_tiers: f.packsOn && !f.liquidation ? f.packs : null });
+      if (e2) { setBusy(false); return setErr(e2.message.includes("PACKS") ? "Revisá «Llevá más»: cantidad entre 2 y 10 y descuento entre 1% y 50%." : friendlyDbError(e2)); }
+    }
     setBusy(false);
     if (error) return setErr(friendlyDbError(error));
     nav("/panel/productos", { replace: true, state: { flash: editing ? "Cambios guardados ✓" : "¡Publicado! Ya podés compartir tu link.", published: !editing } });
@@ -196,6 +204,23 @@ export default function ProductForm() {
               <span><span className="block text-[14px] font-bold">🔥 Es liquidación</span>
                 <span className="block text-[12px] text-zinc-500">Para rematar stock que no salió. Va a precio fijo con el precio de antes tachado y aparece en la sección «Liquidación» de tu tienda.</span></span>
             </label>
+          )}
+          {isStore && !f.liquidation && isOn(seller, "qty_discount") && (
+            <div className={`col-span-2 rounded-2xl p-3 ring-2 ${f.packsOn ? "ring-hpred" : "ring-zinc-200"}`}>
+              <label className="flex cursor-pointer items-start gap-3">
+                <input type="checkbox" checked={f.packsOn} onChange={(e) => setF((x) => ({ ...x, packsOn: e.target.checked }))} className="mt-0.5 h-5 w-5 accent-brand" />
+                <span><span className="block text-[14px] font-bold">Llevá más, pagá menos</span>
+                  <span className="block text-[12px] text-zinc-500">Descuento si llevan varias unidades. No se suma a la promo: se aplica el mayor.</span></span>
+              </label>
+              {f.packsOn && f.packs.map((t, n) => (
+                <div key={n} className="mt-2 flex items-center gap-2 text-[14px]">
+                  <span className="w-20 font-semibold">Llevá {t.q}</span>
+                  <input inputMode="numeric" value={t.pct} onChange={(e) => setF((x) => ({ ...x, packs: x.packs.map((y, m) => (m === n ? { ...y, pct: Number(e.target.value.replace(/\D/g, "")) || "" } : y)) }))}
+                    className="w-16 rounded-xl border border-zinc-300 px-2 py-2 text-center" aria-label={`Descuento llevando ${t.q}`} /> <span>% menos</span>
+                  <label className="ml-auto flex items-center gap-1 text-[12px]"><input type="radio" name="pack-best" checked={Boolean(t.best)} onChange={() => setF((x) => ({ ...x, packs: x.packs.map((y, m) => ({ ...y, best: m === n })) }))} /> Conviene</label>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       ) : (<>

@@ -10,6 +10,7 @@ import PanelLayout from "./pages/panel/PanelLayout.jsx";
 import Productos from "./pages/panel/Productos.jsx";
 import ProductForm from "./pages/panel/ProductForm.jsx";
 import Cuenta from "./pages/panel/Cuenta.jsx";
+import Funciones from "./pages/panel/Funciones.jsx";
 import Inicio from "./pages/panel/Inicio.jsx";
 import Admin from "./pages/admin/Admin.jsx";
 import MpConectado from "./pages/panel/MpConectado.jsx";
@@ -44,6 +45,7 @@ createRoot(document.getElementById("root")).render(
             <Route path="cargar" element={<ProductForm />} />
             <Route path="producto/:id" element={<ProductForm />} />
             <Route path="cuenta" element={<Cuenta />} />
+            <Route path="funciones" element={<Funciones />} />
             <Route path="mp/conectado" element={<MpConectado />} />
             <Route path="*" element={<Navigate to="/panel" replace />} />
           </Route>

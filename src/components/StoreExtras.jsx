@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronDown, Truck, Zap, Lock, Wallet, Banknote } from "lucide-react";
+import { ChevronDown, Truck, Zap, Lock, Wallet, Banknote, Landmark } from "lucide-react";
 import { activePromo, countdown, countdownParts } from "../lib/promo.js";
 import { useNow } from "../lib/offers.js";
 import { fmt } from "../lib/format.js";
@@ -79,6 +79,7 @@ export function StoreFaq({ store }) {
 export function HowToPay({ store }) {
   const ways = [
     store.accepts_mp && { icon: Wallet, text: "Mercado Pago", note: "tarjeta, débito o dinero en cuenta" },
+    store.accepts_transfer && { icon: Landmark, text: "Transferencia", note: "al alias de la tienda" },
     store.pickup && { icon: Banknote, text: "Efectivo al retirar", note: "en el local" },
   ].filter(Boolean);
   if (!ways.length) return null;

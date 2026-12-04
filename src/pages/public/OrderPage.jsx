@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { CheckCircle2, MessageCircle, Store, Truck } from "lucide-react";
 import { Phone } from "../../components/Brand.jsx";
 import { StoreAvatar } from "../../components/StoreBrand.jsx";
-import { getMyOrders, cancelMyOrder, orderError, ORDER_STATUS, payOrder, syncOrderPayment } from "../../lib/cart.js";
+import { getMyOrders, cancelMyOrder, orderError, ORDER_STATUS, payOrder, syncOrderPayment, chooseTransfer, notifyTransfer } from "../../lib/cart.js";
 import { useNow, left, waLink } from "../../lib/offers.js";
 import { fmt } from "../../lib/format.js";
 import { ReviewBox } from "../../components/Reviews.jsx";
@@ -93,6 +93,9 @@ export default function OrderPage() {
             {paying ? "Abriendo Mercado Pago…" : `Pagar ${fmt(o.total)} con Mercado Pago`}
           </button>
         )}
+        {o.status === "reservado" && o.payment_status !== "pagado" && (
+          <TransferBox o={o} onChange={() => load(false)} onError={setErr} />
+        )}
         {s.whatsapp && ["reservado", "confirmado"].includes(o.status) && !waitingPay && (
           <a href={waLink(s.whatsapp, msg)} target="_blank" rel="noreferrer" className="mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] text-[16px] font-semibold text-white">
             <MessageCircle size={18} /> Escribirle a {s.name}
@@ -130,6 +133,32 @@ export default function OrderPage() {
         {err && <p className="mt-2 text-center text-sm font-semibold text-hpred">{err}</p>}
       </main>
     </Phone>
+  );
+}
+
+// Pagar por transferencia: elegirla (si la tienda tiene alias), ver alias y titular, y avisar «Ya transferí».
+function TransferBox({ o, onChange, onError }) {
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const run = async (fn) => { setBusy(true); onError(""); try { await fn(o.id); await onChange(); } catch (e) { onError(orderError(e)); } setBusy(false); };
+  if (o.pay_mode !== "transferencia") {
+    if (!o.seller.accepts_transfer) return null;
+    return <button disabled={busy} onClick={() => run(chooseTransfer)} className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-2xl text-[15px] font-semibold ring-1 ring-zinc-300 disabled:opacity-50">Prefiero pagar por transferencia</button>;
+  }
+  if (!o.transfer) return null;
+  const copy = async () => { try { await navigator.clipboard.writeText(o.transfer.alias); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* sin portapapeles */ } };
+  return (
+    <section className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-zinc-200">
+      <p className="text-[15px] font-bold">Transferí {fmt(o.total)}</p>
+      <dl className="mt-2 space-y-1 text-[14px]">
+        <div className="flex justify-between gap-2"><dt className="text-zinc-500">Alias o CVU</dt><dd className="break-all font-mono font-semibold">{o.transfer.alias}</dd></div>
+        <div className="flex justify-between gap-2"><dt className="text-zinc-500">Titular</dt><dd className="font-semibold">{o.transfer.holder}</dd></div>
+      </dl>
+      <button onClick={copy} className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-2xl text-[14px] font-semibold ring-1 ring-zinc-300">{copied ? "Alias copiado ✓" : "Copiar alias"}</button>
+      {o.transfer_notified_at
+        ? <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-900 ring-1 ring-emerald-200">Le avisamos a {o.seller.name} que transferiste. Te confirma cuando le llegue.</p>
+        : <button disabled={busy} onClick={() => run(notifyTransfer)} className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-ink text-[15px] font-semibold text-white disabled:opacity-50">Ya transferí</button>}
+    </section>
   );
 }
 

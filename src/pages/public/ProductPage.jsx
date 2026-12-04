@@ -5,6 +5,7 @@ import { getProduct, getSellerBySlug } from "../../lib/publicData.js";
 import { fmt } from "../../lib/format.js";
 import Gallery from "../../components/Gallery.jsx";
 import BuyerOffer from "../../components/BuyerOffer.jsx";
+import { isOn } from "../../lib/features.js";
 import StoreBuy from "../../components/StoreBuy.jsx";
 import { PromoBanner, FreeShipNote, HowToPay } from "../../components/StoreExtras.jsx";
 import { priceFor, offPct, trackVisit, activePromo, inScope } from "../../lib/promo.js";
@@ -86,7 +87,7 @@ export default function ProductPage() {
         {!sold && <p className="text-[13px] text-zinc-600">{p.liquidation ? "Remate de stock · hasta agotar" : fixed ? "Precio fijo · nuevo con etiqueta" : "Precio publicado · podés hacer tu oferta"}</p>}
         {fixed && store && !sold && <>{(() => { const pm = activePromo(store); return pm && !p.liquidation && inScope(p, pm) ? <PromoBanner store={store} className="mt-3" /> : null; })()}<FreeShipNote store={store} className="mt-2" /></>}
         {!sold && (fixed ? <StoreBuy product={p} seller={seller} store={store} price={pr.price} color={color} onColor={setColor} /> : <BuyerOffer product={p} seller={seller} />)}
-        {!sold && store && <HowToPay store={store} />}
+        {!sold && store && isOn(seller, "how_to_pay") && <HowToPay store={store} />}
 
         <ul className="mt-4 space-y-2 text-[14px] text-zinc-700">
           {store ? (

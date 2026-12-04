@@ -13,6 +13,7 @@ const PLANS = {
 };
 
 // Login sin contraseña: email → código de 6 números (plantilla con {{ .Token }} vía Resend). El link también funciona.
+import { supportLink } from "./Ayuda.jsx";
 export default function Login() {
   const { session } = useAuth();
   const [params] = useSearchParams();
@@ -77,7 +78,8 @@ export default function Login() {
   return (
     <Phone>
       <BrandBar />
-      <main className="px-5 pb-10 pt-8">
+      {/* En escritorio el login va en una tarjeta blanca centrada; en el celu queda igual que siempre. */}
+      <main className="px-5 pb-10 pt-8 lg:mx-auto lg:mt-10 lg:max-w-md lg:rounded-3xl lg:bg-white lg:p-8 lg:shadow-sm lg:ring-1 lg:ring-zinc-200">
         {plan && <p className="mb-3 inline-block rounded-full bg-kraft-50 px-3 py-1 text-[12px] font-semibold text-kraft-700 ring-1 ring-kraft-200">Plan elegido: {PLANS[plan]}</p>}
         {step === "email" ? (
           <form onSubmit={sendCode}>
@@ -112,6 +114,7 @@ export default function Login() {
           </form>
         )}
       </main>
+      <p className="pb-8 text-center text-[13px] text-zinc-500">¿No podés entrar? <a href={supportLink("¡Hola! No puedo entrar a Haceme Precio.")} target="_blank" rel="noreferrer" className="font-semibold text-hpred underline">Escribinos por WhatsApp</a></p>
     </Phone>
   );
 }
