@@ -75,7 +75,7 @@ export default function OrderPage() {
 
       <main className="px-5">
         <section className="mt-5 rounded-3xl p-5 text-white" style={{ backgroundColor: color }}>
-          <CheckCircle2 size={28} />
+          {(o.payment_status === "pagado" || (o.status === "reservado" && !waitingPay)) ? <SentCart /> : <CheckCircle2 size={28} />}
           <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight">{o.payment_status === "pagado" ? "¡Pago aprobado!" : waitingPay ? "Falta pagar" : o.status === "reservado" ? "¡Pedido enviado!" : st.label}</h1>
           <p className="mt-1 text-[14px] opacity-90">Pedido <b>#{o.code}</b></p>
           {waitingPay && <p className="mt-3 text-[14px] opacity-95">Te guardamos todo por <b>{left(o.expires_at, now)}</b> más. Pagá con Mercado Pago para confirmar el pedido.</p>}
@@ -130,5 +130,28 @@ export default function OrderPage() {
         {err && <p className="mt-2 text-center text-sm font-semibold text-hpred">{err}</p>}
       </main>
     </Phone>
+  );
+}
+
+// Carrito propio (SVG + CSS) que cruza el círculo y le caen dos bolsas. En loop; quieto con «reducir movimiento».
+function SentCart() {
+  const loop = "2.6s ease-in-out infinite";
+  return (
+    <div aria-hidden="true" className="hp-anim relative mx-auto h-36 w-36 overflow-hidden rounded-full bg-[#E8ECFA] ring-[1.5px] ring-ink">
+      <div className="absolute inset-x-0 bottom-7 flex justify-center" style={{ animation: `hp-cart ${loop}` }}>
+        <svg width="84" height="70" viewBox="0 0 84 70" fill="none" stroke="#1C1B19" strokeWidth="2.5" strokeLinejoin="round">
+          <g style={{ animation: `hp-drop ${loop}` }}>
+            <rect x="24" y="6" width="20" height="22" rx="3" fill="#2443B5" />
+            <text x="34" y="23" textAnchor="middle" fill="#fff" stroke="none" fontFamily="'Permanent Marker', cursive" fontSize="14">$</text>
+          </g>
+          <g style={{ animation: `hp-drop ${loop}`, animationDelay: ".15s" }}>
+            <rect x="46" y="12" width="16" height="16" rx="3" fill="#FFD731" />
+          </g>
+          <path d="M4 14h10l8 34h44l8-26H18" fill="none" />
+          <path d="M20 28h52l-6 20H24z" fill="#2443B5" />
+          <circle cx="30" cy="60" r="5" fill="#fff" /><circle cx="62" cy="60" r="5" fill="#fff" />
+        </svg>
+      </div>
+    </div>
   );
 }

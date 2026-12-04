@@ -3,6 +3,8 @@ import { X, Clock, CheckCircle2, XCircle, MessageCircle, Copy, ShieldCheck } fro
 import { buyerToken, submitOffer, getMyOffers, answerCounter, offerError, savedBuyer, saveBuyer, useNow, left, hhmm, payOffer, syncOfferPayment } from "../lib/offers.js";
 import { fmt, parseMoney, moneyInput } from "../lib/format.js";
 import { ReviewBox } from "./Reviews.jsx";
+import { Ticket, TicketPrice } from "./Ticket.jsx";
+import Lottie, { seenOnce } from "./Lottie.jsx";
 
 // Intentos por comprador y producto. Tiene que coincidir con max_intentos de submit_offer (servidor).
 const MAX_INTENTOS = 3;
@@ -155,20 +157,25 @@ function StatusCard({ o, product, seller, attemptsLeft, onReload, onRetry }) {
     </section>
   );
   if (o.status === "contraoferta") return (
-    <section id="mi-oferta" className={box + " bg-sky-50 ring-sky-200"}>
-      <p className="font-semibold text-sky-900">El vendedor te propone {fmt(o.counter_amount)}</p>
-      <p className="mt-1 text-[13px] text-sky-900">Ofreciste {fmt(o.amount)}. Tenés <b className="font-mono">{left(o.expires_at, now)}</b> para responder.</p>
-      <SaveLink product={product} />
-      {err && <p className="mt-2 text-[13px] font-semibold text-rose-700">{err}</p>}
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button disabled={busy} onClick={() => answer(false)} className="min-h-[46px] rounded-2xl bg-white text-[14px] font-semibold ring-1 ring-zinc-300">No, gracias</button>
-        <button disabled={busy} onClick={() => answer(true)} className="min-h-[46px] rounded-2xl bg-hpred text-[14px] font-semibold text-white">Acepto {fmt(o.counter_amount)}</button>
-      </div>
+    <section id="mi-oferta" className="mt-6 scroll-mt-20">
+      <Ticket timer={<>Tenés <b className="font-mono">{left(o.expires_at, now)}</b> para responder</>}
+        foot={<>
+          {err && <p className="mb-2 text-[13px] font-semibold text-rose-700">{err}</p>}
+          <button disabled={busy} onClick={() => answer(true)} className="flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-hpred text-[16px] font-semibold text-white disabled:opacity-50">Aceptar {fmt(o.counter_amount)}</button>
+          <button disabled={busy} onClick={() => answer(false)} className="mt-2 min-h-[46px] w-full rounded-2xl text-[14px] font-semibold text-zinc-600 ring-1 ring-zinc-300">No, gracias</button>
+          <p className="mt-3 text-center text-[11px] text-zinc-500">{o.can_pay_mp ? "Pagás con Mercado Pago y coordinás la entrega por WhatsApp." : "Coordinás el pago y la entrega por WhatsApp."}</p>
+        </>}>
+        <p className="font-display text-xl font-extrabold">{seller.name} te contestó</p>
+        <TicketPrice label="Ofreciste" was={fmt(o.amount)} now={fmt(o.counter_amount)}
+          note={product.list_price > o.counter_amount ? <>Te ahorrás <b className="text-emerald-700">{fmt(product.list_price - o.counter_amount)}</b> del precio publicado</> : null} />
+        <SaveLink product={product} />
+      </Ticket>
     </section>
   );
   if (o.status === "aceptada") return (
     <section id="mi-oferta" className={box + " bg-emerald-50 ring-emerald-200"}>
-      <p className="flex items-center gap-1.5 font-display text-lg font-extrabold text-emerald-900"><CheckCircle2 size={20} /> ¡Trato hecho por {fmt(o.amount)}!</p>
+      <DealAnim id={o.id} />
+      <p className="flex items-center justify-center gap-1.5 font-display text-lg font-extrabold text-emerald-900"><CheckCircle2 size={20} /> ¡Trato cerrado por {fmt(o.amount)}!</p>
       {o.can_pay_mp ? (
         <>
           <p className="mt-1 text-[13px] text-emerald-900">Pagalo ahora con <b>Mercado Pago</b> para asegurarlo: la plata va directo a {seller.name}. El trato queda reservado hasta las <b>{hhmm(o.close_by)} h</b>.</p>
@@ -203,4 +210,10 @@ function StatusCard({ o, product, seller, attemptsLeft, onReload, onRetry }) {
       {retry || <p className="mt-2 text-[13px] text-zinc-600">Ya usaste tus 3 intentos. <MessageCircle size={12} className="inline" /> Mirá otras cosas del vendedor.</p>}
     </section>
   );
+}
+
+// «¡Trato cerrado!»: se reproduce una sola vez por trato; las visitas siguientes muestran el cuadro final chico.
+export function DealAnim({ id, size = 140 }) {
+  const [first] = useState(() => !seenOnce(`trato-${id}`));
+  return <Lottie src="/anims/trato-cerrado.json" autoplay={first} className="mx-auto" style={{ width: first ? size : size * 0.6, height: first ? size : size * 0.6 }} />;
 }

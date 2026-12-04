@@ -4,3 +4,10 @@
 
 /* En compu, fondo gris alrededor de la app (en celular no se ve). */
 @media (min-width: 1024px) { body { background: #F2F0EC; } }
+
+/* Numerito del carrito: «pop» cuando suma. */
+@keyframes hp-pop { 0% { transform: scale(1); } 45% { transform: scale(1.45); } 100% { transform: scale(1); } }
+/* «¡Pedido enviado!»: el carrito cruza el círculo y le caen las bolsas. */
+@keyframes hp-cart { 0% { transform: translateX(-120px); } 30%, 70% { transform: translateX(0); } 100% { transform: translateX(120px); } }
+@keyframes hp-drop { 0%, 20% { transform: translateY(-70px); opacity: 0; } 35% { opacity: 1; } 45%, 70% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hp-anim, .hp-anim * { animation: none !important; } }

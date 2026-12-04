@@ -59,6 +59,11 @@ export function trackVisit(sellerId, productId = null) {
   supabase.rpc("track_visit", { p_seller: sellerId, p_product: prod, p_source: src }).then(() => {}, () => {});
 }
 
+// Partes de la cuenta regresiva para mostrarlas en cajas (DÍAS / HORAS / MIN / SEG).
+export function countdownParts(iso, now) {
+  const s = Math.max(0, Math.floor((new Date(iso) - now) / 1000));
+  return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+}
 export const countdown = (iso, now) => {
   const s = Math.max(0, Math.floor((new Date(iso) - now) / 1000));
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;

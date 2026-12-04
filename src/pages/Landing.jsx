@@ -2,13 +2,16 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, Link2, BellRing, Lock, Zap, Repeat2, Share2, Store, ShieldCheck, Check, ChevronDown, MessageCircle, ShoppingBag, Clock3, X } from "lucide-react";
 import { LOGO_HORIZ } from "../prototype/brand.js";
+import { basicoVsGratis } from "../lib/plans.js";
 
 // Landing pública (responsive). No depende del prototipo: carga liviana.
 const PLANS = [
-  { k: "gratis", e: "🏷️", t: "Gratis", p: "$0", per: "/mes", d: "Publicás sin límite y pagás solo cuando vendés: 3% de las ventas que cobrás con Mercado Pago en la app. 0% de comisión hasta fin de año.", f: ["Publicaciones sin límite", "Ofertas con mínimo oculto", "Tu vidriera con un link"], cta: "Empezar gratis", star: true },
-  { k: "mensual", e: "🛍️", t: "Básico", p: "$10.000", per: "/mes", d: "Para el que vende seguido: sin comisión, todo lo que vendés es tuyo.", f: ["Todo lo del Gratis", "0% de comisión", "Conviene si vendés más de $330.000 por mes con Mercado Pago"], cta: "Probar 15 días gratis" },
-  { k: "tienda", e: "🏬", t: "Tienda", p: "$40.000", per: "/mes", d: "Para locales: tu ventana de venta sin armar un e-commerce.", f: ["Talles, colores y stock", "Carrito y pedidos", "Promos, logo y portada · 0% de comisión"], cta: "Probar 15 días gratis" },
-  { k: "pro", e: "✨", t: "Pro con IA", p: "$30.000", per: "/mes", d: "Todo lo del Básico, y la IA arma tus publicaciones desde las fotos.", f: ["Todo lo del Básico", "Título y descripción con IA", "Próximamente"], cta: "Anotarme", soon: true },
+  { k: "gratis", t: "Gratis", who: "Para empezar a vender", p: "$0", per: "/mes", box: "3% solo en lo que cobrás con Mercado Pago en la app. Sin comisión hasta fin de año.",
+    f: ["Publicaciones sin límite", "Ofertas con mínimo oculto", "Tu vidriera con un link", "Avisos al celu y por mail"], cta: "Empezar gratis" },
+  { k: "mensual", t: "Básico", who: "Si vendés seguido", p: "$10.000", per: "/mes", box: "Sin comisión: todo lo que vendés es tuyo. 15 días de prueba.", star: true,
+    pre: "Todo lo del Gratis, y además:", f: ["0% de comisión siempre", "Métricas de visitas y ofertas", "Sin costo por venta, vendas lo que vendas"], cta: "Probar 15 días gratis" },
+  { k: "tienda", t: "Tienda", who: "Para locales y marcas", p: "$40.000", per: "/mes", box: "Tu tienda online sin armar un e-commerce. 15 días de prueba.",
+    pre: "Todo lo del Básico, y además:", f: ["Talles, colores y stock", "Carrito y pedidos", "Promos con cuenta regresiva", "Logo, portada y colores propios"], cta: "Probar 15 días gratis" },
 ];
 const FAQS = [
   ["¿Tengo que dejar Marketplace, Instagram o WhatsApp?", "No. Seguís publicando donde siempre y compartís tu link. Haceme Precio se encarga de las ofertas y de las preguntas repetidas."],
@@ -232,31 +235,51 @@ function ForWho() {
   );
 }
 
+const SALES = [150000, 330000, 500000, 1000000];
 function Plans() {
+  const [sales, setSales] = useState(SALES[2]);
+  const cmp = basicoVsGratis(sales);
   return (
     <section id="planes" className="scroll-mt-20 bg-kraft-50 py-16 lg:py-24">
       <div className={wrap}>
         <p className="text-sm font-semibold uppercase tracking-wider text-hpred">Planes</p>
-        <h2 className="mt-2 font-display text-3xl font-black sm:text-4xl">¿Qué vendés?</h2>
-        <p className="mt-2 text-[16px] text-zinc-600">Empezá gratis y pagá solo cuando vendés. Si vendés seguido, un plan te saca la comisión.</p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <h2 className="mt-2 font-display text-3xl font-black leading-tight sm:text-5xl">Empezá gratis.<br /><span className="text-hpred">Pagá solo cuando vendés.</span></h2>
+        <p className="mt-3 text-[16px] text-zinc-600">Sin tarjeta. Sin comisión hasta fin de año.</p>
+        <div className="mt-10 grid gap-5 lg:grid-cols-3">
           {PLANS.map((p) => (
-            <div key={p.k} className={`relative flex flex-col rounded-3xl bg-white p-6 ${p.star ? "ring-2 ring-hpred" : "ring-1 ring-kraft-200"}`}>
-              {p.star && <span className="absolute -top-3 left-6 rounded-full bg-hpred px-3 py-0.5 text-[11px] font-bold text-white">El más elegido</span>}
-              {p.soon && <span className="absolute -top-3 left-6 rounded-full bg-ink px-3 py-0.5 text-[11px] font-bold text-white">Muy pronto</span>}
-              <p className="text-3xl">{p.e}</p>
-              <h3 className="mt-2 font-display text-lg font-extrabold">{p.t}</h3>
-              <p className="mt-1"><span className="font-display text-3xl font-black">{p.p}</span> <span className="text-[13px] text-zinc-500">{p.per}</span></p>
-              <p className="mt-2 text-[14px] leading-relaxed text-zinc-600">{p.d}</p>
-              <ul className="mt-4 flex-1 space-y-1.5">{p.f.map((f) => <li key={f} className="flex gap-2 text-[14px]"><Check size={16} className="mt-0.5 shrink-0 text-hpred" /> {f}</li>)}</ul>
-              <Link to={`/ingresar?plan=${p.k}`} className={`mt-6 flex min-h-[48px] items-center justify-center rounded-2xl text-[15px] font-semibold ${p.star ? "bg-hpred text-white" : "bg-ink text-white"}`}>{p.cta}</Link>
+            <div key={p.k} className={`relative flex flex-col rounded-3xl bg-white p-6 ${p.star ? "ring-2 ring-hpred shadow-[0_0_0_8px_#E8ECFA]" : "ring-1 ring-kraft-200"}`}>
+              {p.star && <span className="absolute -top-4 right-6 rotate-[-3deg] rounded-xl border-[1.5px] border-ink bg-[#FFD731] px-3 py-0.5 font-marker text-[15px] text-ink">Si vendés seguido</span>}
+              <h3 className="font-display text-xl font-extrabold">{p.t}</h3>
+              <p className="text-[14px] text-zinc-500">{p.who}</p>
+              <p className="mt-3"><span className="font-display text-4xl font-black">{p.p}</span> <span className="text-[13px] text-zinc-500">{p.per}</span></p>
+              <p className="mt-3 rounded-2xl bg-zinc-100 px-3 py-2.5 text-[13px] leading-snug text-zinc-700">{p.box}</p>
+              {p.k === "mensual" && (
+                <div className="mt-3">
+                  <label htmlFor="ventas-mp" className="text-[12px] font-semibold text-zinc-600">¿Cuánto vendés por mes con Mercado Pago?</label>
+                  <select id="ventas-mp" value={sales} onChange={(e) => setSales(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-[14px] font-semibold">
+                    {SALES.map((v) => <option key={v} value={v}>{fmtArs(v)}</option>)}
+                  </select>
+                  <p className={`mt-1.5 text-[12px] font-semibold ${cmp.best === "basico" ? "text-emerald-700" : "text-zinc-600"}`}>
+                    {cmp.best === "basico" ? `Con el Básico ahorrás ${fmtArs(cmp.diff)} por mes (el 3% serían ${fmtArs(cmp.fee)}).` : `Te conviene el Gratis: el 3% serían ${fmtArs(cmp.fee)}, menos que el abono.`}
+                  </p>
+                </div>
+              )}
+              <Link to={`/ingresar?plan=${p.k}`} className={`mt-5 flex min-h-[48px] items-center justify-center rounded-2xl text-[15px] font-semibold ${p.star ? "bg-hpred text-white" : "bg-ink text-white"}`}>{p.cta}</Link>
+              <hr className="my-5 border-zinc-200" />
+              {p.pre && <p className="mb-2 text-[13px] font-semibold">{p.pre}</p>}
+              <ul className="flex-1 space-y-2">{p.f.map((f) => <li key={f} className="flex gap-2 text-[14px]"><Check size={16} className="mt-0.5 shrink-0 text-hpred" /> {f}</li>)}</ul>
             </div>
           ))}
         </div>
+        <Link to="/ingresar?plan=pro" className="mx-auto mt-8 flex w-fit flex-wrap items-center justify-center gap-x-2 rounded-full bg-white px-5 py-2.5 text-[14px] ring-1 ring-kraft-200">
+          <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-white">Próximamente</span> <b>Pro con IA</b> · $30.000/mes · <span className="font-semibold text-hpred underline">Anotarme</span>
+        </Link>
+        <p className="mt-6 text-center text-[12px] text-zinc-500">El plan Gratis no cobra comisión hasta el 31/12/2026. Lo que cobrás en efectivo o por transferencia nunca paga. <a href="#preguntas" className="underline">Preguntas frecuentes</a></p>
       </div>
     </section>
   );
 }
+const fmtArs = (n) => "$" + n.toLocaleString("es-AR");
 
 function Safety() {
   const items = ["Tu mínimo y tus reglas se guardan en el servidor: el comprador nunca los ve.", "Un producto no se puede vender dos veces: un solo trato a la vez.", "El WhatsApp del comprador lo ves recién cuando hay trato.", "Nunca te pedimos capturas como comprobante de pago."];
@@ -297,15 +320,40 @@ function Faq() {
 
 function FinalCta() {
   return (
-    <section className="bg-hpred py-16 text-white lg:py-20">
-      <div className={`${wrap} flex flex-col items-start justify-between gap-6 md:flex-row md:items-center`}>
-        <div>
-          <h2 className="font-display text-3xl font-black sm:text-4xl">Empezá gratis hoy</h2>
-          <p className="mt-2 text-[16px] text-white/85">Cargás tu primer producto en un minuto. Sin tarjeta y sin costo fijo.</p>
+    <section className="overflow-hidden bg-[#141E52] text-white">
+      <div className={`${wrap} flex flex-col-reverse items-center gap-10 pt-14 md:flex-row md:gap-14 lg:pt-20`}>
+        <CtaPhone />
+        <div className="pb-4 md:pb-20">
+          <h2 className="font-display text-4xl font-black leading-tight sm:text-5xl">Vendé desde el celu.<br /><span className="text-[#A3B3EC]">Negociá sin vueltas.</span></h2>
+          <p className="mt-4 max-w-md text-[16px] text-white/80">Cargás el producto, compartís tu link y te llegan las ofertas. Aceptás, contraofertás o dejás que se frenen solas las bajas.</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/ingresar?plan=gratis" className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-white px-7 text-[16px] font-semibold text-[#141E52]"><ShoppingBag size={18} /> Empezar gratis</Link>
+            <Link to="/demo" className="inline-flex min-h-[54px] items-center justify-center rounded-2xl px-6 text-[16px] font-semibold text-white ring-1 ring-white/40">Ver la demo</Link>
+          </div>
+          <p className="mt-5 flex items-center gap-2 text-[13px] text-white/70"><Zap size={15} /> Funciona en el navegador del celu y la compu. No hay que descargar nada.</p>
         </div>
-        <Link to="/ingresar?plan=gratis" className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-white px-8 text-[17px] font-semibold text-hpred"><ShoppingBag size={18} /> Empezar ahora</Link>
       </div>
     </section>
+  );
+}
+
+// Celular dibujado con la pantalla real de una oferta, cortado abajo.
+function CtaPhone() {
+  return (
+    <div aria-hidden="true" className="w-[270px] shrink-0 rounded-t-[40px] border-[6px] border-b-0 border-ink bg-ink p-2 pb-0 md:w-[300px]">
+      <div className="h-[380px] overflow-hidden rounded-t-[32px] bg-paper px-4 pt-8 text-ink">
+        <p className="text-center font-display text-xl font-extrabold">¡Te hicieron precio!</p>
+        <div className="relative mt-4 rounded-3xl border-[1.5px] border-ink bg-white px-4 pb-4 pt-5 text-center">
+          <span className="absolute -top-3 right-3 flex h-9 w-9 rotate-6 items-center justify-center rounded-xl border-[1.5px] border-ink bg-hpred font-marker text-xl text-white">$</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-700"><Clock3 size={12} /> 11:42:08</span>
+          <p className="mt-2 text-[12px] text-zinc-500">Tu precio <span className="line-through">$45.000</span></p>
+          <p className="font-display text-4xl font-extrabold">$38.000</p>
+          <p className="text-[12px] text-zinc-600">te ofrece $7.000 menos</p>
+          <div className="mt-3 rounded-2xl bg-hpred py-2.5 text-[14px] font-semibold text-white">Aceptar $38.000</div>
+          <div className="mt-2 rounded-2xl py-2 text-[13px] font-semibold ring-1 ring-zinc-300">Contraofertar</div>
+        </div>
+      </div>
+    </div>
   );
 }
 

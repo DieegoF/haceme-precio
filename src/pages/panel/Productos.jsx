@@ -6,6 +6,7 @@ import { removePhotos } from "../../lib/photos.js";
 import { fmt } from "../../lib/format.js";
 import { friendlyDbError } from "../../lib/errors.js";
 import { BrandBar } from "../../components/Brand.jsx";
+import Lottie, { seenOnce } from "../../components/Lottie.jsx";
 
 const STATUS = {
   activa: { t: "Publicado", c: "bg-emerald-100 text-emerald-800" },
@@ -21,6 +22,12 @@ export default function Productos() {
   const [items, setItems] = useState(null);
   const [flash, setFlash] = useState(loc.state?.flash || "");
   const [err, setErr] = useState("");
+  const [justPublished] = useState(Boolean(loc.state?.published));
+  const [firstShow, setFirstShow] = useState(false);
+  // «¡Ya estás en la vidriera!»: solo después de publicar el primer producto (una vez por vendedor).
+  useEffect(() => {
+    if (justPublished && items?.length === 1 && !seenOnce(`primera-${seller.id}`)) setFirstShow(true);
+  }, [justPublished, items, seller.id]);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("products")
@@ -80,6 +87,17 @@ export default function Productos() {
             </ul>
           )}
       </main>
+      {firstShow && items?.[0] && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setFirstShow(false)}>
+          <div role="dialog" aria-label="Primera publicación" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-t-3xl bg-white px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 text-center sm:rounded-3xl">
+            <Lottie src="/anims/primera-publicacion.json" className="mx-auto h-52 w-52" />
+            <p className="font-display text-2xl font-extrabold">Tu primer producto ya está publicado</p>
+            <p className="mt-1 text-[14px] text-zinc-600">Compartí tu link por WhatsApp o Instagram para que te empiecen a hacer precio.</p>
+            <button onClick={() => { copyLink(items[0]); setFirstShow(false); }} className="mt-4 flex min-h-[52px] w-full items-center justify-center gap-1.5 rounded-2xl bg-hpred text-[16px] font-semibold text-white"><Link2 size={16} /> Compartir mi link</button>
+            <Link to="/panel/cargar" className="mt-2 flex min-h-[46px] w-full items-center justify-center rounded-2xl text-[15px] font-semibold ring-1 ring-zinc-300">Cargar otro producto</Link>
+          </div>
+        </div>
+      )}
     </>
   );
 }
