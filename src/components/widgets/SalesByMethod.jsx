@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase.js";
 import { fmt } from "../../lib/format.js";
-import { gratisCommission, COMMISSION_PCT, BASICO_MES } from "../../lib/plans.js";
 import { methodShare } from "../../lib/sales.js";
 
 const METHODS = [
@@ -12,15 +11,13 @@ const METHODS = [
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 // «Tus ventas»: lo cobrado este mes por medio de pago y barras apiladas de los últimos 6 meses.
-export default function SalesByMethod({ plan }) {
+export default function SalesByMethod() {
   const [rows, setRows] = useState(null);
   useEffect(() => { supabase.rpc("sales_by_method").then(({ data }) => setRows(data || [])); }, []);
   if (!rows) return null;
   const cur = rows[rows.length - 1] || {};
   const share = methodShare(cur);
   const max = Math.max(1, ...rows.map((r) => r.mercadopago + r.efectivo + r.transferencia + r.sin_dato));
-  const fee = gratisCommission(cur.mercadopago || 0);
-  const feeFromJan = Math.round(((cur.mercadopago || 0) * COMMISSION_PCT) / 100);
 
   return (
     <section className="mt-4 rounded-3xl bg-white p-4 ring-1 ring-zinc-200">
@@ -55,12 +52,6 @@ export default function SalesByMethod({ plan }) {
         })}
       </div>
 
-      {plan === "gratis" && (
-        <div className="mt-4 rounded-2xl bg-amber-50 p-3 text-[13px] text-amber-900 ring-1 ring-amber-200">
-          <p className="font-bold">Comisión de este mes: {fmt(fee)}</p>
-          <p className="mt-0.5">{fee === 0 && feeFromJan > 0 ? `Sin comisión hasta fin de año. Desde enero serían ${fmt(feeFromJan)} (${COMMISSION_PCT}% de lo cobrado con Mercado Pago).` : `${COMMISSION_PCT}% de lo cobrado con Mercado Pago.`} Con el Básico pagás {fmt(BASICO_MES)} fijos y 0% de comisión.</p>
-        </div>
-      )}
     </section>
   );
 }

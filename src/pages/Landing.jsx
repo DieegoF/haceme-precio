@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, Link2, BellRing, Lock, Zap, Repeat2, Share2, Store, ShieldCheck, Check, ChevronDown, MessageCircle, ShoppingBag, Clock3, X } from "lucide-react";
 import { LOGO_HORIZ } from "../prototype/brand.js";
@@ -92,6 +92,47 @@ function Hero() {
   );
 }
 
+// Secuencia del hero: oferta → contraoferta → trato cerrado, en loop (cada paso ~2,8 s).
+// Con «reducir movimiento» queda quieta en el trato cerrado.
+const STEPS = [
+  { k: "oferta", tag: "¡Te hicieron precio!", was: "Tu precio $150.000", now: "$135.000", note: "Lucía te ofrece $15.000 menos", timer: "11:42:08" },
+  { k: "contra", tag: "Contraoferta enviada", was: "Lucía ofreció $135.000", now: "$142.000", note: "Le propusiste $142.000", timer: "Esperando a Lucía" },
+  { k: "trato", tag: "¡Trato cerrado!", was: "Tu precio $150.000", now: "$142.000", note: "Lucía aceptó · te escribe por WhatsApp" },
+];
+function HeroSequence() {
+  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const [i, setI] = useState(reduce ? 2 : 0);
+  useEffect(() => {
+    if (reduce) return undefined;
+    const t = setInterval(() => setI((x) => (x + 1) % STEPS.length), 2800);
+    return () => clearInterval(t);
+  }, [reduce]);
+  const st = STEPS[i];
+  const done = st.k === "trato";
+  return (
+    <div className="px-4 pb-5" aria-live="polite">
+      <p className="text-[12px] text-zinc-500">Bici rodado 26 · <Lock size={10} className="inline" /> tu mínimo $125.000</p>
+      <div key={st.k} className="hp-step relative mt-4 flex min-h-[250px] flex-col justify-center rounded-3xl border-[1.5px] border-ink bg-white px-4 pb-4 pt-5 text-center">
+        <span aria-hidden="true" className="absolute -top-3 right-3 flex h-9 w-9 rotate-6 items-center justify-center rounded-xl border-[1.5px] border-ink bg-hpred font-marker text-xl text-white">$</span>
+        {done ? (
+          <span className="hp-pop-in mx-auto flex h-14 w-14 items-center justify-center rounded-full border-[1.5px] border-ink bg-emerald-600 text-white"><Check size={30} strokeWidth={3} /></span>
+        ) : (
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.k === "contra" ? "bg-sky-100 text-sky-800" : "bg-amber-100 text-amber-700"}`}><Clock3 size={12} /> {st.timer}</span>
+        )}
+        <p className="mt-2 font-display text-lg font-extrabold">{st.tag}</p>
+        <p className="text-[12px] text-zinc-500 line-through">{st.was}</p>
+        <p className={`font-display text-4xl font-extrabold ${done ? "text-emerald-700" : ""}`}>{st.now}</p>
+        <p className="text-[12px] text-zinc-600">{st.note}</p>
+        {st.k === "oferta" && <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] font-semibold"><span className="rounded-xl bg-hpred py-2 text-white">Aceptar</span><span className="rounded-xl py-2 ring-1 ring-zinc-300">Contraofertar</span></div>}
+        {done && <div className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2 text-[12px] font-semibold text-white"><MessageCircle size={13} /> Escribirle por WhatsApp</div>}
+      </div>
+      <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
+        {STEPS.map((x, n) => <span key={x.k} className={`h-1.5 rounded-full transition-all ${n === i ? "w-5 bg-hpred" : "w-1.5 bg-zinc-300"}`} />)}
+      </div>
+    </div>
+  );
+}
+
 // Celular dibujado con HTML: muestra cómo llegan las ofertas.
 function HeroPhone() {
   return (
@@ -100,37 +141,11 @@ function HeroPhone() {
       <div className="relative rounded-[42px] bg-ink p-3 shadow-2xl">
         <div className="overflow-hidden rounded-[32px] bg-white">
           <div className="flex items-center justify-between bg-white px-5 pb-2 pt-3 text-[11px] font-semibold text-zinc-500"><span>09:41</span><span className="h-5 w-20 rounded-full bg-ink" /><span>5G</span></div>
-          <div className="px-4 pb-5">
-            <p className="text-[12px] text-zinc-500">Tus ofertas de hoy</p>
-            <p className="font-display text-xl font-extrabold">Bici rodado 26</p>
-            <p className="text-[12px] text-zinc-500">Publicada a $150.000 · <Lock size={10} className="inline" /> mínimo $125.000</p>
-            <div className="mt-3 space-y-2">
-              <Bubble tone="zinc" icon={<ShieldCheck size={15} />} title="Oferta de $60.000" sub="Frenada sola: muy baja" />
-              <Bubble tone="amber" icon={<Clock3 size={15} />} title="Lucía ofrece $135.000" sub="Te quedan 12:40 para responder" actions />
-              <Bubble tone="emerald" icon={<Check size={15} />} title="¡Trato hecho con Ana!" sub="$145.000 · aceptada sola" />
-            </div>
-            <div className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-[13px] font-semibold text-white"><MessageCircle size={14} /> Escribirle por WhatsApp</div>
-          </div>
+          <HeroSequence />
         </div>
       </div>
       <div className="absolute -left-40 top-[30%] hidden rotate-[-6deg] lg:block rounded-2xl bg-white px-3 py-2 text-[12px] font-semibold shadow-lg ring-1 ring-zinc-200">🛡️ 9 ofertas bajas frenadas</div>
       <div className="absolute -right-28 bottom-[18%] hidden rotate-[5deg] lg:block rounded-2xl bg-white px-3 py-2 text-[12px] font-semibold shadow-lg ring-1 ring-zinc-200">⚡ Aceptada sola</div>
-    </div>
-  );
-}
-function Bubble({ tone, icon, title, sub, actions }) {
-  const c = { zinc: "bg-zinc-50 ring-zinc-200 text-zinc-700", amber: "bg-amber-50 ring-amber-300 text-amber-900", emerald: "bg-emerald-50 ring-emerald-300 text-emerald-900" }[tone];
-  return (
-    <div className={`rounded-2xl p-3 ring-1 ${c}`}>
-      <p className="flex items-center gap-1.5 text-[13px] font-semibold">{icon} {title}</p>
-      <p className="mt-0.5 text-[11px] opacity-80">{sub}</p>
-      {actions && (
-        <div className="mt-2 grid grid-cols-3 gap-1 text-[11px] font-semibold text-ink">
-          <span className="rounded-lg bg-white py-1.5 text-center ring-1 ring-zinc-200">Rechazar</span>
-          <span className="rounded-lg bg-white py-1.5 text-center ring-1 ring-zinc-200">Contraofertar</span>
-          <span className="rounded-lg bg-hpred py-1.5 text-center text-white">Aceptar</span>
-        </div>
-      )}
     </div>
   );
 }

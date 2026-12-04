@@ -5,6 +5,7 @@ import { getSellerOffers, sellerAction, offerError, useNow, left, hhmm, waLink }
 import { fmt, parseMoney, moneyInput } from "../../lib/format.js";
 import { BrandBar } from "../../components/Brand.jsx";
 import PanelWidgets from "../../components/widgets/PanelWidgets.jsx";
+import CommissionCard from "../../components/widgets/CommissionCard.jsx";
 import { Ticket, TicketPrice } from "../../components/Ticket.jsx";
 import Lottie, { seenOnce } from "../../components/Lottie.jsx";
 import { DealAnim } from "../../components/BuyerOffer.jsx";
@@ -16,15 +17,19 @@ const HIST = {
 };
 
 export default function Ofertas() {
-  const { seller } = useOutletContext();
+  const { seller, account } = useOutletContext();
   const [items, setItems] = useState(null);
   const [err, setErr] = useState("");
   const load = useCallback(async () => { try { setItems(await getSellerOffers()); } catch { setErr("No pudimos cargar tus ofertas."); setItems([]); } }, []);
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, [load]);
 
+  const [sent, setSent] = useState(null); // «Contraoferta enviada»
   const act = async (o, action, counter) => {
     setErr("");
-    try { await sellerAction(o.id, action, counter); } catch (e) { setErr(offerError(e)); }
+    try {
+      await sellerAction(o.id, action, counter);
+      if (action === "contraofertar") { setSent({ buyer: o.buyer_name, amount: counter }); setTimeout(() => setSent(null), 2600); }
+    } catch (e) { setErr(offerError(e)); }
     load();
   };
 
@@ -48,6 +53,7 @@ export default function Ofertas() {
         <p className="text-sm text-zinc-500">Hola, {seller.name} 👋</p>
         <h1 className="font-display text-2xl font-extrabold">Ofertas</h1>
         {!seller.is_store && <PanelWidgets seller={seller} refreshKey={items} />}
+        {account?.plan === "gratis" && <CommissionCard />}
         {autoStopped > 0 && <p className="mt-2 rounded-xl bg-zinc-50 p-3 text-[13px] text-zinc-700 ring-1 ring-zinc-200">🛡️ Esta semana se frenaron solas <b>{autoStopped}</b> ofertas bajas. No tuviste que contestar ninguna.</p>}
         {err && <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-800 ring-1 ring-rose-200">{err}</p>}
 
@@ -88,6 +94,15 @@ export default function Ofertas() {
           )}
       </main>
       {fresh && <NewOffer o={fresh} onClose={() => setFresh(null)} />}
+      {sent && (
+        <div role="status" className="hp-anim hp-step fixed inset-x-0 bottom-24 z-40 mx-auto flex w-[min(340px,92vw)] items-center gap-3 rounded-3xl bg-white p-3 shadow-xl ring-1 ring-zinc-200 lg:bottom-8">
+          <span aria-hidden="true" className="relative h-12 w-14 shrink-0">
+            <span className="hp-fly absolute left-1 top-2 flex h-8 w-11 items-center justify-center rounded-lg border-[1.5px] border-ink bg-sky-100 font-marker text-lg text-hpred">$</span>
+          </span>
+          <span className="min-w-0"><b className="block font-display text-[16px]">Contraoferta enviada</b>
+            <span className="text-[13px] text-zinc-600">Le propusiste {fmt(sent.amount)} a {sent.buyer}. Tiene 12 h para responder.</span></span>
+        </div>
+      )}
     </>
   );
 }

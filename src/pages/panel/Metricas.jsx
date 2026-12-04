@@ -5,6 +5,7 @@ import { supabase } from "../../lib/supabase.js";
 import { ORDER_STATUS } from "../../lib/cart.js";
 import PanelWidgets from "../../components/widgets/PanelWidgets.jsx";
 import SalesByMethod from "../../components/widgets/SalesByMethod.jsx";
+import CommissionCard from "../../components/widgets/CommissionCard.jsx";
 
 const PERIODS = [["hoy", "Hoy"], ["7d", "7 días"], ["mes", "Este mes"]];
 const PERIOD_FILE = { hoy: "hoy", "7d": "ultimos-7-dias", mes: "este-mes" };
@@ -65,7 +66,8 @@ export default function Metricas() {
           <button key={k} onClick={() => setPeriod(k)} className={`flex-1 rounded-lg py-1.5 text-[13px] font-semibold ${period === k ? "bg-white shadow-sm" : "text-zinc-500"}`}>{l}</button>
         ))}
       </div>
-      <SalesByMethod plan={account?.plan} />
+      <SalesByMethod />
+      {account?.plan === "gratis" && <CommissionCard />}
       <PanelWidgets seller={seller} period={period} />
       <button onClick={exportCsv} disabled={busy}
         className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-ink text-[15px] font-semibold text-white disabled:opacity-50 sm:w-auto sm:px-6">
