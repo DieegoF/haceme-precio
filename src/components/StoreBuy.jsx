@@ -7,6 +7,8 @@ import { fmt } from "../lib/format.js";
 import { activePromo, promoApplies, countdown } from "../lib/promo.js";
 import { useNow } from "../lib/offers.js";
 import Lottie from "./Lottie.jsx";
+import { isOn } from "../lib/features.js";
+import { packUnit } from "../lib/packs.js";
 
 // Compra en una tienda (precio fijo): color → talle → cantidad → al carrito.
 export default function StoreBuy({ product: p, seller, store, price, color, onColor }) {
@@ -29,10 +31,12 @@ export default function StoreBuy({ product: p, seller, store, price, color, onCo
   const soldOut = p.stock <= 0;
   const max = Math.max(1, available || 1);
 
+  const tiers = isOn(seller, "qty_discount") && !p.liquidation && Array.isArray(p.qty_tiers) && p.qty_tiers.length ? p.qty_tiers : null;
+  const lineUnit = tiers ? packUnit(p.list_price, unit, tiers, qty) : unit;
   const inCart = cart.items.filter((i) => i.product_id === p.id && (i.color || "") === (color || "") && (i.size || "") === (size || "")).reduce((t, i) => t + i.qty, 0);
   const addToCart = () => {
     const photo = (color && p.color_photos?.[color]?.[0]) || p.photos?.[0] || null;
-    cart.add({ product_id: p.id, slug: p.slug, title: p.title, photo, color: color || "", size: size || "", qty, price: unit, max: available });
+    cart.add({ product_id: p.id, slug: p.slug, title: p.title, photo, color: color || "", size: size || "", qty, price: unit, list: p.list_price, tiers, liquidation: p.liquidation, max: available });
     setAdded(true); setQty(1); setTimeout(() => setAdded(false), 2200);
     setBag({ key: Date.now(), label: [p.title, color, size].filter(Boolean).join(" · ") });
   };
@@ -70,6 +74,24 @@ export default function StoreBuy({ product: p, seller, store, price, color, onCo
           {available === 0 ? "Sin stock en esta combinación" : available === 1 ? "¡Queda 1!" : available <= 3 ? `¡Quedan ${available}!` : "Hay stock"}
         </p>
       )}
+      {tiers && ready && available > 1 && (
+        <div>
+          <p className="font-display text-[15px] font-extrabold">Llevá más, pagá menos</p>
+          <div className="mt-2 grid gap-2">
+            {[{ q: 1, pct: 0 }, ...tiers].filter((t) => t.q <= available).map((t) => {
+              const u = t.q === 1 ? unit : packUnit(p.list_price, unit, tiers, t.q);
+              const sel = qty === t.q;
+              return (
+                <button key={t.q} type="button" onClick={() => setQty(t.q)} className={`relative flex items-center justify-between rounded-2xl px-4 py-3 text-left ring-1 ${sel ? "bg-hpred/5 ring-2 ring-hpred" : "bg-white ring-zinc-300"}`}>
+                  {t.best && <span className="absolute -top-2.5 right-3 rounded-lg border border-ink bg-[#FFD731] px-2 text-[11px] font-bold">Conviene</span>}
+                  <span><b className="text-[15px]">Llevá {t.q}</b>{t.pct > 0 && <span className="ml-1.5 text-[13px] font-semibold text-emerald-700">-{Math.round((1 - u / p.list_price) * 100)}%</span>}</span>
+                  <span className="text-right"><b className="block text-[15px]">{fmt(u * t.q)}</b>{u < unit && <span className="text-[11px] text-emerald-700">ahorrás {fmt((unit - u) * t.q)}</span>}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {ready && available > 1 && (
         <div className="flex items-center gap-3">
           <span className="text-[13px] font-semibold">Cantidad</span>
@@ -94,7 +116,7 @@ export default function StoreBuy({ product: p, seller, store, price, color, onCo
             )}
             <button type="button" onClick={addToCart} disabled={inCart >= available} style={{ backgroundColor: store?.color || "#2443B5" }}
               className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl text-[16px] font-semibold text-white disabled:opacity-50">
-              {added ? <><Check size={18} /> Agregado</> : inCart >= available ? "Ya tenés todo el stock" : <><ShoppingBag size={18} /> Agregar · {fmt(unit * qty)}</>}
+              {added ? <><Check size={18} /> Agregado</> : inCart >= available ? "Ya tenés todo el stock" : <><ShoppingBag size={18} /> Agregar · {fmt(lineUnit * qty)}</>}
             </button>
           </div>
         ) : (

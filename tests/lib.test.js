@@ -91,3 +91,41 @@ describe("countdownParts", () => {
     expect(countdownParts("2026-12-03T00:00:00Z", now)).toEqual({ d: 0, h: 0, m: 0, s: 0 });
   });
 });
+
+import { tierPct, packUnit } from "../src/lib/packs.js";
+describe("packs (llevá más, pagá menos)", () => {
+  const tiers = [{ q: 2, pct: 10 }, { q: 3, pct: 15 }];
+  it("toma el mayor pack alcanzado", () => {
+    expect(tierPct(tiers, 1)).toBe(0);
+    expect(tierPct(tiers, 2)).toBe(10);
+    expect(tierPct(tiers, 5)).toBe(15);
+    expect(tierPct(null, 5)).toBe(0);
+  });
+  it("no suma con la promo: se queda con el mayor descuento", () => {
+    expect(packUnit(10000, 10000, tiers, 2)).toBe(9000);
+    expect(packUnit(10000, 8000, tiers, 3)).toBe(8000); // promo 20% gana al pack 15%
+    expect(packUnit(10000, 9500, tiers, 3)).toBe(8500); // pack 15% gana a promo 5%
+  });
+});
+
+import { methodShare } from "../src/lib/sales.js";
+import { isOn, toggle } from "../src/lib/features.js";
+describe("ventas por medio de pago", () => {
+  it("reparte % sobre lo que tiene dato y suma todo en el total", () => {
+    expect(methodShare({ mercadopago: 60000, efectivo: 30000, transferencia: 10000, sin_dato: 5000 }))
+      .toEqual({ total: 105000, pct: { mercadopago: 60, efectivo: 30, transferencia: 10 } });
+    expect(methodShare({}).pct.mercadopago).toBe(0);
+  });
+});
+describe("funciones", () => {
+  it("todo prendido por defecto; lo de Tienda solo en Tienda; dependencias", () => {
+    expect(isOn({ features: {} }, "offers")).toBe(true);
+    expect(isOn({ is_store: false }, "promo")).toBe(false);
+    expect(isOn({ is_store: true }, "promo")).toBe(true);
+    expect(isOn({ features: { offers: false } }, "w_ofertas")).toBe(false);
+  });
+  it("apagar guarda false y prender saca la clave", () => {
+    expect(toggle({}, "offers", false)).toEqual({ offers: false });
+    expect(toggle({ offers: false }, "offers", true)).toEqual({});
+  });
+});

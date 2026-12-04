@@ -4,6 +4,7 @@ import { buyerToken, submitOffer, getMyOffers, answerCounter, offerError, savedB
 import { fmt, parseMoney, moneyInput } from "../lib/format.js";
 import { ReviewBox } from "./Reviews.jsx";
 import { Ticket, TicketPrice } from "./Ticket.jsx";
+import { isOn } from "../lib/features.js";
 import Lottie, { seenOnce } from "./Lottie.jsx";
 
 // Intentos por comprador y producto. Tiene que coincidir con max_intentos de submit_offer (servidor).
@@ -35,7 +36,9 @@ export default function BuyerOffer({ product, seller }) {
     <>
       {last && <StatusCard o={last} product={product} seller={seller} attemptsLeft={attemptsLeft} onReload={load} onRetry={() => setOpen(true)} />}
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md border-t border-zinc-200 bg-white/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur lg:static lg:z-auto lg:mx-0 lg:mt-5 lg:max-w-none lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-        {canOffer ? (
+        {canOffer && !isOn(seller, "offers") ? (
+          <p className="flex min-h-[52px] items-center justify-center rounded-2xl bg-zinc-100 px-3 text-center text-[14px] font-semibold text-zinc-600">Por ahora no recibe ofertas. Escribile al vendedor.</p>
+        ) : canOffer ? (
           <button onClick={() => setOpen(true)} className="flex min-h-[52px] w-full flex-col items-center justify-center rounded-2xl bg-hpred text-white">
             <span className="text-[16px] font-semibold">{last ? "Hacer otra oferta" : "Hacer mi oferta"}</span>
             <span className="text-[11px] text-white/80">{attemptsLeft === MAX_INTENTOS ? `Tenés ${MAX_INTENTOS} intentos` : attemptsLeft === 1 ? "Te queda 1 intento" : `Te quedan ${attemptsLeft} intentos`}</span>

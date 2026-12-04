@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useAuth } from "../../lib/auth.jsx";
 import { BrandBar } from "../../components/Brand.jsx";
 import StoreEditor from "./StoreEditor.jsx";
+import TransferEditor from "../../components/TransferEditor.jsx";
 import MpConnect from "../../components/MpConnect.jsx";
 import PlanCard from "../../components/PlanCard.jsx";
 import PushToggle from "../../components/PushToggle.jsx";
@@ -33,10 +34,14 @@ export default function Cuenta() {
           </section>
         ) : <div id="plan" className="scroll-mt-4"><PlanCard account={account} onPaid={reload} /></div>}
 
+        <button onClick={() => nav("/panel/funciones")} className="mt-4 flex min-h-[52px] w-full items-center justify-between rounded-2xl bg-white px-4 py-2 text-left ring-1 ring-zinc-300">
+          <span><b className="block text-[15px]">Funciones</b><span className="text-[12px] text-zinc-500">Prendé o apagá ofertas, promos y lo que ves en tu panel</span></span><span aria-hidden="true">›</span>
+        </button>
         {account?.is_admin && <button onClick={() => nav("/admin")} className="mt-4 w-full rounded-2xl bg-zinc-900 py-3 text-[14px] font-semibold text-white">Panel de administración</button>}
         {!seller.is_demo && <PushToggle />}
         {!seller.is_demo && <MpConnect plan={account?.plan} />}
         {seller.is_store && store && <StoreEditor seller={seller} store={store} onSaved={reload} />}
+        {seller.is_store && store && !seller.is_demo && <TransferEditor seller={seller} onSaved={reload} />}
 
         <a href="/ayuda" className="mt-4 flex min-h-[48px] items-center justify-center rounded-2xl bg-white text-[15px] font-semibold ring-1 ring-zinc-300">¿Necesitás ayuda? Preguntas y WhatsApp</a>
         <button onClick={() => nav("/demo")} className="mt-4 text-[13px] font-semibold text-hpred underline">Ver la demo completa</button>

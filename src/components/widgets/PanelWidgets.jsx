@@ -8,6 +8,7 @@ import { ORDER_STATUS } from "../../lib/cart.js";
 // Registro único de widgets del panel. Cada widget dice para quién es:
 //   "vendedor" (Gratis / Básico) o "tienda" (modo Tienda).
 // Para sumar uno nuevo: agregalo acá; los datos salen de un solo RPC por área.
+import { isOn } from "../../lib/features.js";
 export const WIDGETS = [
   { id: "ofertas", for: ["vendedor"], Component: OffersWidget },
   { id: "publicaciones", for: ["vendedor"], Component: ProductsWidget },
@@ -36,7 +37,7 @@ const WIDE = { vendedor: "col-span-2 lg:col-span-4", tienda: "sm:col-span-2" };
 export default function PanelWidgets({ seller, refreshKey, period = "mes" }) {
   const area = seller.is_store ? "tienda" : "vendedor";
   const [, setHidden] = useState(0); // un widget que se oculta («Ahora no») vuelve a pintar la grilla
-  const list = WIDGETS.filter((w) => w.for.includes(area) && (!w.show || w.show()));
+  const list = WIDGETS.filter((w) => w.for.includes(area) && (!w.show || w.show()) && isOn(seller, `w_${w.id}`));
   const [data, setData] = useState(null);
   useEffect(() => {
     const fetcher = SOURCE[area];
