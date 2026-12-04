@@ -15,3 +15,20 @@ export function basicoVsGratis(mpMonthly) {
   const fee = Math.round((Math.max(0, mpMonthly) * COMMISSION_PCT) / 100);
   return { fee, best: fee > BASICO_MES ? "basico" : "gratis", diff: Math.abs(fee - BASICO_MES) };
 }
+
+// Comparación de la landing. Competidor: Tiendanube, plan Esencial (Argentina).
+// Fuente oficial: https://www.tiendanube.com/planes-y-precios?c=AR (consultado el 04/12/2026).
+// Ajustan precios cada trimestre (enero, abril, julio y octubre): revisar y actualizar acá.
+export const COMPETITOR = {
+  name: "Tiendanube", plan: "Esencial", monthly: 29999, pct: 2,
+  source: "https://www.tiendanube.com/planes-y-precios?c=AR", checked: "04/12/2026",
+};
+
+// Lo que paga por mes por la plataforma quien vende `sales` veces a `ticket` (sin contar el costo de Mercado Pago, que es igual en las dos).
+export function monthlyCompare(sales, ticket, now = Date.now()) {
+  const volume = sales * ticket;
+  const them = COMPETITOR.monthly + Math.round((volume * COMPETITOR.pct) / 100);
+  const gratis = gratisCommission(volume, now);
+  const gratis2027 = Math.round((volume * COMMISSION_PCT) / 100);
+  return { volume, them, gratis, gratis2027, basico: BASICO_MES };
+}

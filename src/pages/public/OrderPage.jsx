@@ -7,6 +7,7 @@ import { getMyOrders, cancelMyOrder, orderError, ORDER_STATUS, payOrder, syncOrd
 import { useNow, left, waLink } from "../../lib/offers.js";
 import { fmt } from "../../lib/format.js";
 import { ReviewBox } from "../../components/Reviews.jsx";
+import { PaidAnim } from "../../components/Moments.jsx";
 
 // Seguimiento del pedido para el comprador (sin cuenta: lo reconoce por su navegador).
 export default function OrderPage() {
@@ -75,7 +76,7 @@ export default function OrderPage() {
 
       <main className="px-5">
         <section className="mt-5 rounded-3xl p-5 text-white" style={{ backgroundColor: color }}>
-          {(o.payment_status === "pagado" || (o.status === "reservado" && !waitingPay)) ? <SentCart /> : <CheckCircle2 size={28} />}
+          {o.payment_status === "pagado" ? <PaidAnim /> : o.status === "reservado" && !waitingPay ? <SentCart /> : <CheckCircle2 size={28} />}
           <h1 className="mt-2 font-display text-2xl font-extrabold leading-tight">{o.payment_status === "pagado" ? "¡Pago aprobado!" : waitingPay ? "Falta pagar" : o.status === "reservado" ? "¡Pedido enviado!" : st.label}</h1>
           <p className="mt-1 text-[14px] opacity-90">Pedido <b>#{o.code}</b></p>
           {waitingPay && <p className="mt-3 text-[14px] opacity-95">Te guardamos todo por <b>{left(o.expires_at, now)}</b> más. Pagá con Mercado Pago para confirmar el pedido.</p>}

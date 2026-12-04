@@ -13,6 +13,7 @@ import { CartBar } from "../../components/CartSheet.jsx";
 import { PromoBanner, PromoEnds, FreeShipNote, StoreFaq } from "../../components/StoreExtras.jsx";
 import { priceFor, offPct, trackVisit } from "../../lib/promo.js";
 import { RatingBadge, ReviewList, useSellerReviews } from "../../components/Reviews.jsx";
+import { Loader } from "../../components/Moments.jsx";
 
 // Vidriera del vendedor: todo lo que tiene publicado, en un solo link.
 export default function SellerPage() {
@@ -35,7 +36,7 @@ export default function SellerPage() {
   }, [sellerSlug]);
   const reviews = useSellerReviews(state.seller?.id);
 
-  if (state.loading) return <Phone><p className="py-24 text-center text-sm text-zinc-500">Cargando…</p></Phone>;
+  if (state.loading) return <Phone><Loader className="py-24" /></Phone>;
   if (!state.seller) return <NotFound />;
   const { seller, products } = state;
   const active = products.filter((p) => p.status === "activa");

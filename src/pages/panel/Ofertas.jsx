@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { Clock, Lock, MessageCircle, CheckCircle2, Undo2, Inbox } from "lucide-react";
+import { Clock, Lock, MessageCircle, CheckCircle2, Undo2 } from "lucide-react";
 import { getSellerOffers, sellerAction, offerError, useNow, left, hhmm, waLink } from "../../lib/offers.js";
 import { fmt, parseMoney, moneyInput } from "../../lib/format.js";
 import { BrandBar } from "../../components/Brand.jsx";
@@ -8,6 +8,7 @@ import PanelWidgets from "../../components/widgets/PanelWidgets.jsx";
 import { Ticket, TicketPrice } from "../../components/Ticket.jsx";
 import Lottie, { seenOnce } from "../../components/Lottie.jsx";
 import { DealAnim } from "../../components/BuyerOffer.jsx";
+import { Loader, EmptyTag } from "../../components/Moments.jsx";
 
 const HIST = {
   vendida: ["Vendido", "bg-ink text-white"], rechazada_auto: ["Frenada sola", "bg-zinc-200 text-zinc-700"], rechazada: ["Rechazada", "bg-zinc-200 text-zinc-700"],
@@ -50,10 +51,10 @@ export default function Ofertas() {
         {autoStopped > 0 && <p className="mt-2 rounded-xl bg-zinc-50 p-3 text-[13px] text-zinc-700 ring-1 ring-zinc-200">🛡️ Esta semana se frenaron solas <b>{autoStopped}</b> ofertas bajas. No tuviste que contestar ninguna.</p>}
         {err && <p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-800 ring-1 ring-rose-200">{err}</p>}
 
-        {items === null ? <p className="py-16 text-center text-sm text-zinc-500">Cargando…</p>
+        {items === null ? <Loader />
           : !deals.length && !pending.length && !waiting.length && !history.length ? (
             <div className="mt-8 rounded-3xl border-2 border-dashed border-zinc-300 p-8 text-center">
-              <Inbox className="mx-auto text-zinc-400" size={36} />
+              <EmptyTag />
               <p className="mt-2 font-display text-lg font-extrabold">Todavía no hay ofertas</p>
               <p className="mt-1 text-sm text-zinc-600">Compartí el link de tus productos en WhatsApp, Instagram o Marketplace. Las ofertas te llegan acá.</p>
               <Link to="/panel/productos" className="mt-4 inline-flex min-h-[46px] items-center rounded-2xl bg-hpred px-6 font-semibold text-white">Ir a mis productos</Link>

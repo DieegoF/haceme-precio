@@ -7,6 +7,7 @@ import { fmt } from "../../lib/format.js";
 import { friendlyDbError } from "../../lib/errors.js";
 import { BrandBar } from "../../components/Brand.jsx";
 import Lottie, { seenOnce } from "../../components/Lottie.jsx";
+import { Loader, EmptyTag } from "../../components/Moments.jsx";
 
 const STATUS = {
   activa: { t: "Publicado", c: "bg-emerald-100 text-emerald-800" },
@@ -73,10 +74,10 @@ export default function Productos() {
         {flash && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-200">{flash}</p>}
         {err && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-800 ring-1 ring-rose-200">{err}</p>}
 
-        {items === null ? <p className="py-16 text-center text-sm text-zinc-500">Cargando…</p>
+        {items === null ? <Loader />
           : items.length === 0 ? (
             <div className="mt-8 rounded-3xl border-2 border-dashed border-zinc-300 p-8 text-center">
-              <p className="text-4xl">📸</p>
+              <EmptyTag />
               <p className="mt-2 font-display text-lg font-extrabold">Cargá tu primer producto</p>
               <p className="mt-1 text-sm text-zinc-600">Sacás una foto, ponés el precio y lo mínimo que aceptás. En un minuto tenés tu link.</p>
               <Link to="/panel/cargar" className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-2xl bg-hpred px-6 text-[15px] font-semibold text-white">Cargar producto</Link>

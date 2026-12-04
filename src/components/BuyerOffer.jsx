@@ -6,6 +6,7 @@ import { ReviewBox } from "./Reviews.jsx";
 import { Ticket, TicketPrice } from "./Ticket.jsx";
 import { isOn } from "../lib/features.js";
 import Lottie, { seenOnce } from "./Lottie.jsx";
+import { PaidAnim } from "./Moments.jsx";
 
 // Intentos por comprador y producto. Tiene que coincidir con max_intentos de submit_offer (servidor).
 const MAX_INTENTOS = 3;
@@ -193,6 +194,7 @@ function StatusCard({ o, product, seller, attemptsLeft, onReload, onRetry }) {
   );
   if (o.status === "vendida") return (
     <section id="mi-oferta" className={box + " bg-emerald-50 ring-emerald-200"}>
+      {o.payment_status === "pagado" && <PaidAnim size={96} />}
       <p className="flex items-center gap-1.5 font-semibold text-emerald-900"><CheckCircle2 size={17} /> {o.payment_status === "pagado" ? `¡Pago aprobado! Compraste por ${fmt(o.amount)}.` : `Compra cerrada por ${fmt(o.amount)}. ¡Que lo disfrutes!`}</p>
       {o.payment_status === "pagado" && <p className="mt-1 text-[13px] text-emerald-900">{seller.name} ya recibió tu pago. Coordiná la entrega por WhatsApp.</p>}
       <ReviewBox kind="oferta" id={o.id} />

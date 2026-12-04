@@ -6,6 +6,7 @@ import { sellerOrderAction, orderError, ORDER_STATUS } from "../../lib/cart.js";
 import { useNow, left, waLink } from "../../lib/offers.js";
 import { fmt } from "../../lib/format.js";
 import Resumen from "./Resumen.jsx";
+import { Loader, EmptyTag } from "../../components/Moments.jsx";
 
 // Pedidos de la tienda: nuevos (stock reservado 24 h), confirmados y el historial.
 export default function Pedidos() {
@@ -24,7 +25,7 @@ export default function Pedidos() {
   };
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!orders) return <p className="py-20 text-center text-sm text-zinc-500">{err || "Cargando pedidos…"}</p>;
+  if (!orders) return err ? <p className="py-20 text-center text-sm text-zinc-500">{err}</p> : <Loader label="Cargando pedidos…" />;
   const nuevos = orders.filter((o) => o.status === "reservado" && new Date(o.expires_at) > now);
   const confirmados = orders.filter((o) => o.status === "confirmado");
   const historial = orders.filter((o) => !nuevos.includes(o) && !confirmados.includes(o));
@@ -36,7 +37,8 @@ export default function Pedidos() {
       <h2 className="mt-8 font-display text-xl font-extrabold">Pedidos</h2>
       {err && <p className="mt-2 text-sm font-semibold text-hpred">{err}</p>}
       {!orders.length && (
-        <div className="mt-6 rounded-2xl bg-zinc-50 p-5 text-sm text-zinc-600 ring-1 ring-zinc-200">
+        <div className="mt-6 rounded-2xl bg-zinc-50 p-5 text-center text-sm text-zinc-600 ring-1 ring-zinc-200">
+          <EmptyTag className="mb-2" />
           Todavía no tenés pedidos. Compartí el link de tu tienda: <b>/{seller.slug}</b>. Cuando alguien compre, te llega un mail y aparece acá.
         </div>
       )}

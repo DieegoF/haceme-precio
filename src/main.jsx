@@ -23,6 +23,7 @@ import Ayuda from "./pages/Ayuda.jsx";
 import { Terminos, Privacidad, Tramite } from "./pages/Legal.jsx";
 import DemoStrip from "./components/DemoStrip.jsx";
 import { adoptBuyerToken } from "./lib/offers.js";
+import { Loader } from "./components/Moments.jsx";
 
 adoptBuyerToken(); // si llegó con su link personal de oferta (?o=…), recupera sus ofertas en este navegador
 
@@ -35,7 +36,7 @@ createRoot(document.getElementById("root")).render(
   <AuthProvider>
     <BrowserRouter>
       <DemoStrip />
-      <Suspense fallback={<p className="p-8 text-center text-sm text-zinc-500">Cargando…</p>}>
+      <Suspense fallback={<Loader />}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/ingresar" element={<Login />} />
