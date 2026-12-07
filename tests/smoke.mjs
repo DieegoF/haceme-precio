@@ -59,6 +59,11 @@ try {
   if ((await fetch(`${base}/wp-login.php`)).status !== 404) fail("los archivos que no existen no dan 404");
   ok("SEO: robots, sitemap, llms.txt, prerender y 404");
 
+  const { INDEXNOW_KEY } = await import("../src/lib/seo.js");
+  const keyFile = await fetch(`${base}/${INDEXNOW_KEY}.txt`);
+  if (!keyFile.ok || (await keyFile.text()) !== INDEXNOW_KEY) fail("no se publica la clave de IndexNow");
+  ok("IndexNow: se publica la clave");
+
   srv.kill();
   console.log("Smoke test OK");
 } catch (e) {

@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseReelUrl, validReelId } from "./src/lib/reels.js";
-import { SITE, STATIC_PAGES, DEMO_SELLERS, isAppPath, isNoindexPath, robotsTxt, sitemapXml, llmsTxt, homeJsonLd, productJsonLd, storeJsonLd, jsonLdScript } from "./src/lib/seo.js";
+import { SITE, STATIC_PAGES, DEMO_SELLERS, isAppPath, isNoindexPath, robotsTxt, sitemapXml, llmsTxt, homeJsonLd, productJsonLd, storeJsonLd, jsonLdScript, INDEXNOW_KEY, INDEXNOW_ENDPOINT, indexNowPayload } from "./src/lib/seo.js";
 import { FAQS } from "./src/lib/faqs.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -211,23 +211,31 @@ app.get("/llms.txt", (_req, res) => {
   res.set("Cache-Control", "public, max-age=3600").type("text/plain; charset=utf-8").send(llmsTxt(ORIGIN, FAQS));
 });
 
-// Sitemap: páginas públicas + vidrieras + productos activos (sin las tiendas demo).
-app.get("/sitemap.xml", async (req, res) => {
-  const env = dbFor(req.get("host"));
+// Direcciones públicas: páginas fijas + vidrieras + productos activos (sin las tiendas demo).
+// Las usan el sitemap y el aviso inicial de IndexNow.
+async function publicUrls(env, { fresh = false } = {}) {
   const urls = Object.entries(STATIC_PAGES).map(([p, page]) => ({ loc: `${ORIGIN}${p}`, priority: page.priority }));
-  if (DB[env].url && DB[env].key) {
-    const [sellers, products] = await Promise.all([
-      cached(`${env}:sitemap:sellers`, () => rest(env, "sellers?select=slug&limit=5000")),
-      cached(`${env}:sitemap:products`, () => rest(env, "products?select=slug,sellers!inner(slug)&status=eq.activa&limit=20000")),
-    ]);
-    for (const s of sellers || []) if (s.slug && !DEMO_SELLERS.has(s.slug)) urls.push({ loc: `${ORIGIN}/${s.slug}`, priority: "0.7" });
-    for (const p of products || []) {
-      const seller = p.sellers?.slug;
-      if (p.slug && seller && !DEMO_SELLERS.has(seller)) urls.push({ loc: `${ORIGIN}/${seller}/${p.slug}`, priority: "0.6" });
-    }
+  if (!DB[env].url || !DB[env].key) return urls;
+  const q = (key, query) => (fresh ? rest(env, query).catch(() => null) : cached(key, () => rest(env, query)));
+  const [sellers, products] = await Promise.all([
+    q(`${env}:sitemap:sellers`, "sellers?select=slug&limit=5000"),
+    q(`${env}:sitemap:products`, "products?select=slug,sellers!inner(slug)&status=eq.activa&limit=20000"),
+  ]);
+  for (const s of sellers || []) if (s.slug && !DEMO_SELLERS.has(s.slug)) urls.push({ loc: `${ORIGIN}/${s.slug}`, priority: "0.7" });
+  for (const p of products || []) {
+    const seller = p.sellers?.slug;
+    if (p.slug && seller && !DEMO_SELLERS.has(seller)) urls.push({ loc: `${ORIGIN}/${seller}/${p.slug}`, priority: "0.6" });
   }
+  return urls;
+}
+
+app.get("/sitemap.xml", async (req, res) => {
+  const urls = await publicUrls(dbFor(req.get("host")));
   res.set("Cache-Control", "public, max-age=900").type("application/xml").send(sitemapXml(urls));
 });
+
+// IndexNow: archivo con la clave (prueba que el sitio es nuestro).
+app.get(`/${INDEXNOW_KEY}.txt`, (_req, res) => res.set("Cache-Control", "public, max-age=86400").type("text/plain").send(INDEXNOW_KEY));
 
 // El panel pega un link: devolvemos qué video es, con título y autor si la red los da.
 app.get("/api/reels/info", async (req, res) => {
@@ -264,6 +272,59 @@ app.get("*", async (req, res) => {
   if (!indexable) res.set("X-Robots-Tag", "noindex");
   res.status(unknown ? 404 : 200).set("Cache-Control", "no-cache").type("html").send(render({ meta: unknown ? { notFound: true } : meta, urlPath, indexable }));
 });
+
+// ---------------------------------------------------------------------
+// IndexNow: solo en producción de Railway (las vistas previas no avisan nada).
+// Al arrancar avisa todas las direcciones públicas; después, cada 10 minutos, solo lo que cambió
+// (productos y vidrieras con updated_at nuevo, incluidos los pausados o vendidos, para que el
+// buscador actualice o saque esa página). Si algo falla, se reintenta en la vuelta siguiente.
+// ---------------------------------------------------------------------
+const INDEXNOW_ON = process.env.RAILWAY_ENVIRONMENT_NAME === "production" && process.env.INDEXNOW !== "off";
+let indexNowSince = null;
+
+async function indexNowSend(urls) {
+  const body = indexNowPayload(ORIGIN, urls);
+  if (!body.urlList.length) return true;
+  const r = await fetch(INDEXNOW_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
+  });
+  console.log(`IndexNow: ${body.urlList.length} direcciones → ${r.status}`);
+  return r.ok;
+}
+
+async function indexNowTick() {
+  const env = dbFor(SITE_HOST);
+  const startedAt = new Date(Date.now() - 2 * 60_000).toISOString(); // 2 min de margen por relojes
+  try {
+    let urls;
+    if (!indexNowSince) {
+      urls = (await publicUrls(env, { fresh: true })).map((u) => u.loc);
+    } else {
+      if (!DB[env].url || !DB[env].key) return;
+      const since = encodeURIComponent(indexNowSince);
+      const [sellers, products] = await Promise.all([
+        rest(env, `sellers?select=slug&updated_at=gt.${since}&limit=1000`),
+        rest(env, `products?select=slug,sellers!inner(slug)&updated_at=gt.${since}&limit=5000`),
+      ]);
+      if (!sellers || !products) return; // la base no respondió: reintenta en la próxima vuelta
+      urls = [
+        ...sellers.filter((s) => s.slug && !DEMO_SELLERS.has(s.slug)).map((s) => `${ORIGIN}/${s.slug}`),
+        ...products.filter((p) => p.slug && p.sellers?.slug && !DEMO_SELLERS.has(p.sellers.slug)).map((p) => `${ORIGIN}/${p.sellers.slug}/${p.slug}`),
+      ];
+    }
+    if (await indexNowSend(urls)) indexNowSince = startedAt;
+  } catch (e) {
+    console.log(`IndexNow: no se pudo avisar (${e.message})`);
+  }
+}
+
+if (INDEXNOW_ON) {
+  setTimeout(indexNowTick, 30_000).unref();
+  setInterval(indexNowTick, 10 * 60_000).unref();
+}
 
 const port = process.env.PORT || 3000;
 app.listen(port, "0.0.0.0", () => console.log(`Haceme Precio escuchando en el puerto ${port}`));
