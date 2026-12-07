@@ -38,6 +38,14 @@ try {
   if (!sw.ok || sw.headers.get("cache-control") !== "no-cache") fail("el service worker no se sirve sin cache");
   ok("el service worker se sirve sin cache");
 
+  const reel = await fetch(`${base}/api/reels/info?url=${encodeURIComponent("https://example.com/no-es-video")}`);
+  if (reel.status !== 400) fail("/api/reels/info no rechaza links que no son videos");
+  const thumb = await fetch(`${base}/api/reels/thumb?p=tiktok&id=abc`);
+  if (thumb.status !== 400) fail("/api/reels/thumb no valida el id");
+  const api404 = await fetch(`${base}/api/nada`);
+  if (api404.status !== 404) fail("las rutas /api desconocidas no dan 404");
+  ok("la API de videos valida lo que recibe");
+
   srv.kill();
   console.log("Smoke test OK");
 } catch (e) {

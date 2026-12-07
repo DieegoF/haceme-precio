@@ -7,6 +7,7 @@ export const FEATURES = [
     { key: "offers", t: "Recibir ofertas", d: "Si lo apagás, no entran ofertas nuevas. Las abiertas las podés responder hasta que venzan." },
     { key: "promo", t: "Promo con cuenta regresiva", d: "La promo de tu tienda, con la fecha de fin que pongas.", plan: "Tienda" },
     { key: "qty_discount", t: "Llevá más, pagá menos", d: "Descuento por cantidad en los productos que configures.", plan: "Tienda" },
+    { key: "reels", t: "Videos de tu tienda", d: "Tus reels de Instagram y TikTok, abajo de los productos.", plan: "Tienda" },
     { key: "how_to_pay", t: "Mostrar cómo se puede pagar", d: "Caja en cada producto con los medios que tenés prendidos.", plan: "Tienda" },
   ] },
   { group: "Mi panel", items: [

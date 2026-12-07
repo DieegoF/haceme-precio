@@ -26,3 +26,11 @@ export async function getSellerProducts(sellerId) {
     .order("status", { ascending: true }).order("created_at", { ascending: false });
   return data || [];
 }
+
+// Videos de la tienda (reels / TikToks), en el orden que eligió el dueño.
+export async function getStoreReels(sellerId) {
+  const { data } = await supabase.from("store_reels")
+    .select("id, platform, video_id, kind, url, title, position, products(slug, title, photos, status)")
+    .eq("seller_id", sellerId).order("position", { ascending: true }).order("created_at", { ascending: true });
+  return (data || []).map((r) => ({ ...r, product: r.products && r.products.status === "activa" ? r.products : null }));
+}
