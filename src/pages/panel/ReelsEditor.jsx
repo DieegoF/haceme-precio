@@ -100,15 +100,21 @@ export default function ReelsEditor({ seller, store }) {
               Los videos están apagados y no se ven en tu tienda. Prendelos en <Link to="/panel/funciones" className="font-semibold underline">Funciones</Link>.
             </p>
           )}
-          <p className="text-[13px] text-zinc-600">En Instagram o TikTok abrí tu video, tocá <b>Compartir → Copiar enlace</b> y pegalo acá. El video tiene que ser público.</p>
-          <div className="flex gap-2">
-            <input value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !busy && link.trim() && add()}
-              inputMode="url" placeholder="Pegá el link del video" disabled={full} className={`${input} min-w-0 flex-1`} />
-            <button onClick={add} disabled={busy || !link.trim() || full}
-              className="flex shrink-0 items-center gap-1 rounded-xl bg-hpred px-4 text-[14px] font-semibold text-white disabled:opacity-40">
-              <Plus size={16} /> {busy ? "…" : "Sumar"}
-            </button>
-          </div>
+          {seller.is_demo ? (
+            <p className="rounded-xl bg-amber-50 p-3 text-[13px] text-amber-900 ring-1 ring-amber-200">En la demo no se pueden sumar videos. Con tu cuenta pegás el link de tus reels o TikToks y aparecen en tu tienda.</p>
+          ) : (
+            <>
+              <p className="text-[13px] text-zinc-600">En Instagram o TikTok abrí tu video, tocá <b>Compartir → Copiar enlace</b> y pegalo acá. El video tiene que ser público.</p>
+              <div className="flex gap-2">
+                <input value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !busy && link.trim() && add()}
+                  inputMode="url" placeholder="Pegá el link del video" disabled={full} className={`${input} min-w-0 flex-1`} />
+                <button onClick={add} disabled={busy || !link.trim() || full}
+                  className="flex shrink-0 items-center gap-1 rounded-xl bg-hpred px-4 text-[14px] font-semibold text-white disabled:opacity-40">
+                  <Plus size={16} /> {busy ? "…" : "Sumar"}
+                </button>
+              </div>
+            </>
+          )}
           {msg && <p className={`text-[13px] font-semibold ${msg.ok ? "text-emerald-700" : "text-rose-700"}`}>{msg.text}</p>}
 
           {list === null ? <p className="py-4 text-center text-[13px] text-zinc-500">Cargando…</p> : list.length === 0 ? (
