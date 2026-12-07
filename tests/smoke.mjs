@@ -46,6 +46,19 @@ try {
   if (api404.status !== 404) fail("las rutas /api desconocidas no dan 404");
   ok("la API de videos valida lo que recibe");
 
+  // SEO/AEO: en un host que no es el oficial (como acá) no se indexa nada.
+  const robots = await fetch(`${base}/robots.txt`);
+  if (!robots.ok || !(await robots.text()).includes("Disallow: /")) fail("robots.txt no bloquea las vistas previas");
+  const sitemap = await fetch(`${base}/sitemap.xml`);
+  if (!sitemap.ok || !(await sitemap.text()).includes("<urlset")) fail("sitemap.xml no responde");
+  const llms = await fetch(`${base}/llms.txt`);
+  if (!llms.ok || !(await llms.text()).startsWith("# Haceme Precio")) fail("llms.txt no responde");
+  if (!/<h1[^>]*>Vendé sin contestar/.test(html)) fail("la home no trae el contenido ya armado (prerender)");
+  if (!html.includes("application/ld+json") && !html.includes('name="robots"')) fail("la home no trae metadatos SEO");
+  if ((await fetch(`${base}/a/b/c`)).status !== 404) fail("las direcciones que no existen no dan 404");
+  if ((await fetch(`${base}/wp-login.php`)).status !== 404) fail("los archivos que no existen no dan 404");
+  ok("SEO: robots, sitemap, llms.txt, prerender y 404");
+
   srv.kill();
   console.log("Smoke test OK");
 } catch (e) {

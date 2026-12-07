@@ -3,15 +3,28 @@
 // - Para los links públicos (/vendedor y /vendedor/producto) agrega las etiquetas Open Graph
 //   con foto, título y precio, así WhatsApp, Instagram y Facebook muestran la vista previa.
 //   Esas apps no ejecutan JavaScript: por eso se arma acá y no en el navegador.
+// - SEO/AEO: buscadores y bots de IA tampoco ejecutan JavaScript. Por eso el servidor manda
+//   título, canónica, datos estructurados (schema.org), el HTML ya armado de las páginas públicas
+//   (dist/prerendered.json), robots.txt, sitemap.xml, llms.txt y 404 de verdad.
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseReelUrl, validReelId } from "./src/lib/reels.js";
+import { SITE, STATIC_PAGES, DEMO_SELLERS, isAppPath, isNoindexPath, robotsTxt, sitemapXml, llmsTxt, homeJsonLd, productJsonLd, storeJsonLd, jsonLdScript } from "./src/lib/seo.js";
+import { FAQS } from "./src/lib/faqs.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, "dist");
 const INDEX = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
+// HTML ya armado de la landing, ayuda y legales (lo genera scripts/prerender.mjs en el build).
+const PRERENDERED = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(DIST, "prerendered.json"), "utf8")); } catch { return {}; }
+})();
+// Dirección oficial del sitio: canónicas y sitemap. Las vistas previas de los PR y la dirección de
+// Railway no se indexan (serían contenido duplicado).
+const SITE_HOST = (process.env.SITE_HOST || SITE.host).toLowerCase();
+const ORIGIN = `https://${SITE_HOST}`;
 // Claves públicas: solo leen lo que RLS deja ver a cualquiera. Misma regla que el frontend:
 // los dominios de producción usan la base real; el resto (vistas previas, Railway) la de pruebas.
 const PROD_HOSTS = (process.env.VITE_PROD_HOSTS || "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
@@ -19,6 +32,8 @@ const DB = {
   dev: { url: process.env.VITE_SUPABASE_URL, key: process.env.VITE_SUPABASE_PUBLISHABLE_KEY },
   prod: { url: process.env.VITE_SUPABASE_URL_PROD, key: process.env.VITE_SUPABASE_PUBLISHABLE_KEY_PROD },
 };
+const hostOf = (host) => String(host || "").split(":")[0].toLowerCase();
+const isIndexable = (host) => hostOf(host) === SITE_HOST;
 const dbFor = (host) => {
   const h = String(host || "").split(":")[0].toLowerCase();
   return PROD_HOSTS.includes(h) && DB.prod.url && DB.prod.key ? "prod" : "dev";
@@ -54,7 +69,8 @@ async function metaFor(urlPath, env) {
   const [sellerSlug, productSlug] = parts;
   if (productSlug) {
     const rows = await cached(`${env}:p:${sellerSlug}/${productSlug}`, () =>
-      rest(env, `products?select=title,list_price,photos,description,status,sellers!inner(name,slug)&slug=eq.${productSlug}&sellers.slug=eq.${sellerSlug}&limit=1`));
+      rest(env, `products?select=title,list_price,photos,description,status,sellers!inner(name,slug)&slug=eq.${productSlug}&sellers.slug=eq.${sellerSlug}&status=in.(activa,vendida)&limit=1`));
+    if (Array.isArray(rows) && !rows.length) return { notFound: true };
     const p = rows?.[0];
     if (!p) return null;
     const sold = p.status === "vendida";
@@ -62,13 +78,15 @@ async function metaFor(urlPath, env) {
       title: `${p.title} · ${sold ? "Vendido" : money(p.list_price)}`,
       description: sold ? `Ya se vendió. Mirá lo que tiene ${p.sellers.name} en Haceme Precio.` : `Hacé tu oferta sin vueltas. Lo vende ${p.sellers.name}.${p.description ? " " + p.description.replace(/\s+/g, " ").slice(0, 140) : ""}`,
       image: p.photos?.[0],
+      product: p,
     };
   }
   const rows = await cached(`${env}:s:${sellerSlug}`, () => rest(env, `sellers?select=name,slug,stores(tagline,logo_url,banner_url)&slug=eq.${sellerSlug}&limit=1`));
+  if (Array.isArray(rows) && !rows.length) return { notFound: true };
   const s = rows?.[0];
   if (!s) return null;
   const st = Array.isArray(s.stores) ? s.stores[0] : s.stores;
-  return { title: `${s.name} · Haceme Precio`, description: st?.tagline || `Mirá lo que vende ${s.name} y hacé tu oferta.`, image: st?.banner_url || st?.logo_url };
+  return { title: `${s.name} · Haceme Precio`, description: st?.tagline || `Mirá lo que vende ${s.name} y hacé tu oferta.`, image: st?.banner_url || st?.logo_url, store: { name: s.name, tagline: st?.tagline } };
 }
 
 // ---------------------------------------------------------------------
@@ -114,21 +132,65 @@ async function oembed(reel) {
 
 const reelKey = (reel) => `${reel.platform}:${reel.id}`;
 
-function render(meta, url) {
-  if (!meta) return INDEX;
-  const tags = [
-    `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="Haceme Precio" />`,
-    `<meta property="og:title" content="${esc(meta.title)}" />`,
-    `<meta property="og:description" content="${esc(meta.description)}" />`,
-    `<meta property="og:url" content="${esc(url)}" />`,
-    meta.image && `<meta property="og:image" content="${esc(meta.image)}" />`,
-    `<meta name="twitter:card" content="${meta.image ? "summary_large_image" : "summary"}" />`,
-  ].filter(Boolean).join("\n    ");
-  return INDEX
-    .replace(/<title>[^<]*<\/title>/, `<title>${esc(meta.title)}</title>`)
-    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(meta.description)}" />`)
-    .replace("</head>", `    ${tags}\n  </head>`);
+// Contenido visible mientras carga la app en las páginas de vendedores y productos: los buscadores
+// leen esto (es lo mismo que después muestra React). Estilos en línea porque todavía no cargó el CSS.
+function sellerProductBody(meta, urlPath) {
+  const box = 'style="max-width:520px;margin:0 auto;padding:32px 20px;font-family:Manrope,Inter,system-ui,sans-serif;color:#1C1B19;background:#FAF9F7;min-height:100vh"';
+  if (meta.product) {
+    const p = meta.product;
+    const sellerSlug = urlPath.split("/").filter(Boolean)[0];
+    return `<main ${box}>
+      ${meta.image ? `<img src="${esc(meta.image)}" alt="${esc(p.title)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px" />` : ""}
+      <h1 style="font-size:26px;font-weight:800;margin:20px 0 6px">${esc(p.title)}</h1>
+      <p style="font-size:22px;font-weight:800;color:#2443B5;margin:0">${p.status === "vendida" ? "Vendido" : esc(money(p.list_price))}</p>
+      ${p.description ? `<p style="font-size:15px;line-height:1.5;color:#52525b">${esc(String(p.description).slice(0, 600))}</p>` : ""}
+      <p style="font-size:14px;color:#52525b">Lo vende <a href="/${esc(sellerSlug)}" style="color:#2443B5">${esc(p.sellers?.name)}</a> en Haceme Precio. Podés hacerle una oferta.</p>
+    </main>`;
+  }
+  return `<main ${box}>
+      ${meta.image ? `<img src="${esc(meta.image)}" alt="${esc(meta.store.name)}" style="width:100%;border-radius:20px" />` : ""}
+      <h1 style="font-size:28px;font-weight:800;margin:20px 0 6px">${esc(meta.store.name)}</h1>
+      <p style="font-size:15px;line-height:1.5;color:#52525b">${esc(meta.description)}</p>
+    </main>`;
+}
+
+// Arma el HTML de cada dirección: título, descripción, canónica, Open Graph, datos estructurados,
+// robots y, si hay, el contenido ya armado dentro de #root.
+function render({ meta, urlPath, indexable }) {
+  const page = STATIC_PAGES[urlPath];
+  const noindex = !indexable || isNoindexPath(urlPath) || meta?.notFound;
+  const info = meta && !meta.notFound ? meta : page ? { title: page.title, description: page.description, image: `${ORIGIN}/icono-512.png` } : null;
+  const canonical = `${ORIGIN}${urlPath === "/" ? "/" : urlPath.replace(/\/+$/, "")}`;
+  const tags = [];
+  if (noindex) tags.push(`<meta name="robots" content="noindex" />`);
+  else tags.push(`<link rel="canonical" href="${esc(canonical)}" />`);
+  if (info) {
+    tags.push(
+      `<meta property="og:type" content="${meta?.product ? "product" : "website"}" />`,
+      `<meta property="og:site_name" content="Haceme Precio" />`,
+      `<meta property="og:locale" content="es_AR" />`,
+      `<meta property="og:title" content="${esc(info.title)}" />`,
+      `<meta property="og:description" content="${esc(info.description)}" />`,
+      `<meta property="og:url" content="${esc(canonical)}" />`,
+      info.image && `<meta property="og:image" content="${esc(info.image)}" />`,
+      `<meta name="twitter:card" content="${meta?.image ? "summary_large_image" : "summary"}" />`,
+    );
+  }
+  if (!noindex) {
+    if (urlPath === "/") tags.push(jsonLdScript(homeJsonLd(ORIGIN, FAQS)));
+    else if (meta?.product) tags.push(jsonLdScript(productJsonLd(canonical, meta.product)));
+    else if (meta?.store) tags.push(jsonLdScript(storeJsonLd(canonical, { ...meta.store, image: meta.image })));
+  }
+  let html = INDEX;
+  if (info) {
+    html = html
+      .replace(/<title>[^<]*<\/title>/, `<title>${esc(info.title)}</title>`)
+      .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(info.description)}" />`);
+  }
+  html = html.replace("</head>", `    ${tags.filter(Boolean).join("\n    ")}\n  </head>`);
+  const body = PRERENDERED[urlPath] || (meta?.product || meta?.store ? sellerProductBody(meta, urlPath) : null);
+  if (body) html = html.replace(/<div id="root">[\s\S]*?<\/div>\s*<\/div>/, () => `<div id="root">${body}</div>`);
+  return html;
 }
 
 const app = express();
@@ -140,6 +202,32 @@ app.get("/manifest.webmanifest", (_req, res) => res.set("Cache-Control", "no-cac
 app.use("/assets", express.static(path.join(DIST, "assets"), { immutable: true, maxAge: "1y" }));
 app.use(express.static(DIST, { index: false, maxAge: "1h" }));
 app.get("/healthz", (_req, res) => res.type("text").send("ok"));
+
+app.get("/robots.txt", (req, res) => {
+  res.set("Cache-Control", "public, max-age=3600").type("text/plain").send(robotsTxt(ORIGIN, isIndexable(req.get("host"))));
+});
+
+app.get("/llms.txt", (_req, res) => {
+  res.set("Cache-Control", "public, max-age=3600").type("text/plain; charset=utf-8").send(llmsTxt(ORIGIN, FAQS));
+});
+
+// Sitemap: páginas públicas + vidrieras + productos activos (sin las tiendas demo).
+app.get("/sitemap.xml", async (req, res) => {
+  const env = dbFor(req.get("host"));
+  const urls = Object.entries(STATIC_PAGES).map(([p, page]) => ({ loc: `${ORIGIN}${p}`, priority: page.priority }));
+  if (DB[env].url && DB[env].key) {
+    const [sellers, products] = await Promise.all([
+      cached(`${env}:sitemap:sellers`, () => rest(env, "sellers?select=slug&limit=5000")),
+      cached(`${env}:sitemap:products`, () => rest(env, "products?select=slug,sellers!inner(slug)&status=eq.activa&limit=20000")),
+    ]);
+    for (const s of sellers || []) if (s.slug && !DEMO_SELLERS.has(s.slug)) urls.push({ loc: `${ORIGIN}/${s.slug}`, priority: "0.7" });
+    for (const p of products || []) {
+      const seller = p.sellers?.slug;
+      if (p.slug && seller && !DEMO_SELLERS.has(seller)) urls.push({ loc: `${ORIGIN}/${seller}/${p.slug}`, priority: "0.6" });
+    }
+  }
+  res.set("Cache-Control", "public, max-age=900").type("application/xml").send(sitemapXml(urls));
+});
 
 // El panel pega un link: devolvemos qué video es, con título y autor si la red los da.
 app.get("/api/reels/info", async (req, res) => {
@@ -166,8 +254,15 @@ app.get("/api/reels/thumb", async (req, res) => {
 });
 app.use("/api", (_req, res) => res.status(404).json({ error: "NOT_FOUND" }));
 app.get("*", async (req, res) => {
-  const meta = await metaFor(req.path, dbFor(req.get("host"))).catch(() => null);
-  res.set("Cache-Control", "no-cache").type("html").send(render(meta, `${req.protocol}://${req.get("host")}${req.originalUrl}`));
+  const urlPath = req.path;
+  const meta = await metaFor(urlPath, dbFor(req.get("host"))).catch(() => null);
+  // 404 de verdad: más de 2 partes que no son de la app, archivos que no existen (.php, .txt…)
+  // o un vendedor/producto que la base confirma que no existe.
+  const parts = urlPath.split("/").filter(Boolean);
+  const unknown = !isAppPath(urlPath) && (parts.length > 2 || /\.[a-z0-9]{2,5}$/i.test(urlPath) || meta?.notFound);
+  const indexable = isIndexable(req.get("host"));
+  if (!indexable) res.set("X-Robots-Tag", "noindex");
+  res.status(unknown ? 404 : 200).set("Cache-Control", "no-cache").type("html").send(render({ meta: unknown ? { notFound: true } : meta, urlPath, indexable }));
 });
 
 const port = process.env.PORT || 3000;

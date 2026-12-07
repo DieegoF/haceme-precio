@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Camera, Link2, BellRing, Lock, Zap, Repeat2, Share2, Store, ShieldCheck, Check, ChevronDown, MessageCircle, ShoppingBag, Clock3, X } from "lucide-react";
 import { LOGO_HORIZ } from "../prototype/brand.js";
 import { basicoVsGratis, monthlyCompare, COMPETITOR } from "../lib/plans.js";
+import { FAQS } from "../lib/faqs.js";
 
 // Landing pública (responsive). No depende del prototipo: carga liviana.
 const PLANS = [
@@ -13,15 +14,6 @@ const PLANS = [
   { k: "tienda", t: "Tienda", who: "Para locales y marcas", p: "$40.000", per: "/mes", box: "Tu tienda online sin armar un e-commerce. 15 días de prueba.",
     pre: "Todo lo del Básico, y además:", f: ["Talles, colores y stock", "Carrito y pedidos", "Promos con cuenta regresiva", "Logo, portada y colores propios"], cta: "Probar 15 días gratis" },
 ];
-const FAQS = [
-  ["¿Tengo que dejar Marketplace, Instagram o WhatsApp?", "No. Seguís publicando donde siempre y compartís tu link. Haceme Precio se encarga de las ofertas y de las preguntas repetidas."],
-  ["¿El comprador tiene que descargar algo o crear una cuenta?", "No. Toca el link, ve fotos y precio, y oferta desde el navegador. Sin cuenta ni contraseña."],
-  ["¿Alguien puede ver mi precio mínimo?", "No. Lo mínimo que aceptás queda guardado en el servidor y nunca le llega al comprador. Las ofertas más bajas se frenan solas."],
-  ["¿Cómo cobro?", "Conectás tu Mercado Pago y el comprador paga con un botón: la plata va directo a tu cuenta y se confirma sola. También podés coordinar por WhatsApp como siempre. Nunca aceptes capturas como comprobante."],
-  ["¿Cobran comisión por venta?", "Solo en el plan Gratis: 3% de las ventas que cobrás con Mercado Pago dentro de la app (y recién desde el 1 de enero de 2027). Lo que cobrás en efectivo no paga nada. Con el Básico o la Tienda no pagás comisión."],
-  ["¿Puedo cancelar cuando quiera?", "Sí, con un botón desde «Mi cuenta». Seguís usando lo que pagaste hasta el final del período."],
-];
-
 export default function Landing() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-white font-sans text-ink">
