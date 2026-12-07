@@ -138,3 +138,50 @@ describe("comparación de costos", () => {
     expect(monthlyCompare(10, 45000, new Date("2027-02-01T12:00:00-03:00")).gratis).toBe(13500);
   });
 });
+
+const { parseReelUrl, playerSrc, previewSrc, thumbSrc, validReelId, move } = await import("../src/lib/reels.js");
+
+describe("videos de la tienda (TikTok e Instagram)", () => {
+  it("reconoce links de TikTok", () => {
+    expect(parseReelUrl("https://www.tiktok.com/@luna.ropa/video/7301234567890123456?is_from_webapp=1")).toEqual({
+      platform: "tiktok", id: "7301234567890123456", kind: "video", url: "https://www.tiktok.com/@luna.ropa/video/7301234567890123456",
+    });
+    expect(parseReelUrl("tiktok.com/@luna/video/7301234567890123456").id).toBe("7301234567890123456");
+    expect(parseReelUrl("https://vm.tiktok.com/ZMabc123/")).toEqual({ platform: "tiktok", short: true, url: "https://vm.tiktok.com/ZMabc123/" });
+    expect(parseReelUrl("https://www.tiktok.com/t/ZT8abc/").short).toBe(true);
+  });
+  it("reconoce reels y posts de Instagram", () => {
+    expect(parseReelUrl("https://www.instagram.com/reel/C3xYz_12AbC/?igsh=abc")).toEqual({
+      platform: "instagram", id: "C3xYz_12AbC", kind: "reel", url: "https://www.instagram.com/reel/C3xYz_12AbC/",
+    });
+    expect(parseReelUrl("https://instagram.com/reels/C3xYz_12AbC").kind).toBe("reel");
+    expect(parseReelUrl("https://www.instagram.com/lunaropa/reel/C3xYz_12AbC/").id).toBe("C3xYz_12AbC");
+    expect(parseReelUrl("https://www.instagram.com/p/C3xYz_12AbC/").kind).toBe("p");
+  });
+  it("saca el link del texto de «Compartir»", () => {
+    expect(parseReelUrl("Mirá este video 👀 https://www.instagram.com/reel/C3xYz_12AbC/ chau").id).toBe("C3xYz_12AbC");
+  });
+  it("rechaza lo que no es un video", () => {
+    expect(parseReelUrl("")).toBe(null);
+    expect(parseReelUrl("https://www.instagram.com/lunaropa/")).toBe(null);
+    expect(parseReelUrl("https://youtube.com/shorts/abc")).toBe(null);
+    expect(parseReelUrl("https://tiktok.com.evil.com/@a/video/7301234567890123456")).toBe(null);
+    expect(parseReelUrl("javascript:alert(1)")).toBe(null);
+  });
+  it("arma el reproductor oficial solo con ids válidos", () => {
+    expect(playerSrc({ platform: "tiktok", video_id: "7301234567890123456" })).toMatch(/^https:\/\/www\.tiktok\.com\/player\/v1\/7301234567890123456\?/);
+    expect(playerSrc({ platform: "instagram", video_id: "C3xYz_12AbC", kind: "reel" })).toBe("https://www.instagram.com/reel/C3xYz_12AbC/embed/");
+    expect(playerSrc({ platform: "instagram", video_id: "../../x" })).toBe(null);
+    expect(validReelId("tiktok", "abc")).toBe(false);
+    expect(thumbSrc({ platform: "instagram", video_id: "C3xYz_12AbC", kind: "reel" })).toBe("/api/reels/thumb?p=instagram&id=C3xYz_12AbC");
+  });
+  it("arma la portada quieta (sin autoplay) para cuando no hay imagen", () => {
+    expect(previewSrc({ platform: "tiktok", video_id: "7301234567890123456" })).toContain("autoplay=0");
+    expect(previewSrc({ platform: "instagram", video_id: "C3xYz_12AbC", kind: "reel" })).toBe("https://www.instagram.com/reel/C3xYz_12AbC/embed/");
+    expect(previewSrc({ platform: "tiktok", video_id: "x" })).toBe(null);
+  });
+  it("ordena la lista", () => {
+    expect(move(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+    expect(move(["a", "b"], 0, -1)).toEqual(["a", "b"]);
+  });
+});

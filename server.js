@@ -7,6 +7,7 @@ import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseReelUrl, validReelId } from "./src/lib/reels.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, "dist");
@@ -70,6 +71,49 @@ async function metaFor(urlPath, env) {
   return { title: `${s.name} · Haceme Precio`, description: st?.tagline || `Mirá lo que vende ${s.name} y hacé tu oferta.`, image: st?.banner_url || st?.logo_url };
 }
 
+// ---------------------------------------------------------------------
+// Videos de la tienda (TikTok e Instagram) con los oEmbed públicos de cada red.
+// Solo consultamos tiktok.com y graph.facebook.com con ids validados: nada de URLs arbitrarias.
+// ---------------------------------------------------------------------
+const reelCache = new Map();
+async function reelCached(key, ms, fn) {
+  const hit = reelCache.get(key);
+  if (hit && hit.until > Date.now()) return hit.value;
+  const value = await fn().catch(() => null);
+  reelCache.set(key, { value, until: Date.now() + (value ? ms : 60_000) });
+  if (reelCache.size > 3000) reelCache.delete(reelCache.keys().next().value);
+  return value;
+}
+const UA = { "User-Agent": "Mozilla/5.0 (compatible; HacemePrecio/1.0; +https://hacemeprecio.diegodev.com.ar)" };
+
+// Links cortos de TikTok: seguimos la redirección (solo dentro de tiktok.com) hasta el link del video.
+async function resolveTiktokShort(url) {
+  let current = url;
+  for (let i = 0; i < 4; i++) {
+    const r = await fetch(current, { redirect: "manual", headers: UA, signal: AbortSignal.timeout(4000) });
+    const next = r.headers.get("location");
+    if (!next) return null;
+    const abs = new URL(next, current);
+    if (!/(^|\.)tiktok\.com$/i.test(abs.hostname)) return null;
+    const parsed = parseReelUrl(abs.href);
+    if (parsed && !parsed.short) return parsed;
+    current = abs.href;
+  }
+  return null;
+}
+
+async function oembed(reel) {
+  const target = reel.platform === "tiktok"
+    ? `https://www.tiktok.com/oembed?url=${encodeURIComponent(reel.url || `https://www.tiktok.com/video/${reel.id}`)}`
+    : `https://graph.facebook.com/v25.0/instagram_oembed?url=${encodeURIComponent(`https://www.instagram.com/${reel.kind || "reel"}/${reel.id}/`)}`;
+  const r = await fetch(target, { headers: UA, signal: AbortSignal.timeout(5000) });
+  if (!r.ok) return null;
+  const j = await r.json();
+  return { title: j.title || null, author: j.author_name || null, thumbnail: j.thumbnail_url || null };
+}
+
+const reelKey = (reel) => `${reel.platform}:${reel.id}`;
+
 function render(meta, url) {
   if (!meta) return INDEX;
   const tags = [
@@ -96,6 +140,31 @@ app.get("/manifest.webmanifest", (_req, res) => res.set("Cache-Control", "no-cac
 app.use("/assets", express.static(path.join(DIST, "assets"), { immutable: true, maxAge: "1y" }));
 app.use(express.static(DIST, { index: false, maxAge: "1h" }));
 app.get("/healthz", (_req, res) => res.type("text").send("ok"));
+
+// El panel pega un link: devolvemos qué video es, con título y autor si la red los da.
+app.get("/api/reels/info", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  let reel = parseReelUrl(String(req.query.url || "").slice(0, 600));
+  if (reel?.short) reel = await reelCached(`short:${reel.url}`, 86_400_000, () => resolveTiktokShort(reel.url));
+  if (!reel) return res.status(400).json({ error: "LINK" });
+  const info = await reelCached(`info:${reelKey(reel)}`, 2 * 3_600_000, () => oembed(reel));
+  res.json({ platform: reel.platform, id: reel.id, kind: reel.kind, url: reel.url, title: info?.title || null, author: info?.author || null, checked: Boolean(info) });
+});
+
+// Portada del video: la red la entrega con una dirección que vence, así que la pedimos fresca y redirigimos.
+app.get("/api/reels/thumb", async (req, res) => {
+  const platform = String(req.query.p || ""), id = String(req.query.id || "");
+  if (!validReelId(platform, id)) return res.status(400).end();
+  let reel = { platform, id, kind: platform === "instagram" && ["p", "tv"].includes(req.query.k) ? req.query.k : "reel" };
+  if (platform === "tiktok") {
+    const fromUrl = parseReelUrl(String(req.query.u || ""));
+    reel = fromUrl && !fromUrl.short && fromUrl.id === id ? fromUrl : { ...reel, url: `https://www.tiktok.com/video/${id}` };
+  }
+  const info = await reelCached(`info:${reelKey(reel)}`, 2 * 3_600_000, () => oembed(reel));
+  if (!info?.thumbnail || !/^https:\/\//.test(info.thumbnail)) return res.status(404).set("Cache-Control", "public, max-age=600").end();
+  res.set("Cache-Control", "public, max-age=1800").redirect(302, info.thumbnail);
+});
+app.use("/api", (_req, res) => res.status(404).json({ error: "NOT_FOUND" }));
 app.get("*", async (req, res) => {
   const meta = await metaFor(req.path, dbFor(req.get("host"))).catch(() => null);
   res.set("Cache-Control", "no-cache").type("html").send(render(meta, `${req.protocol}://${req.get("host")}${req.originalUrl}`));

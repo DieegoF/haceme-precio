@@ -3,7 +3,9 @@ import { Link, useParams } from "react-router-dom";
 import { BadgeCheck, Share2, MapPin, MessageCircle, Truck } from "lucide-react";
 import { StoreAvatar, StoreBanner } from "../../components/StoreBrand.jsx";
 import { waLink } from "../../lib/offers.js";
-import { getSellerBySlug, getSellerProducts } from "../../lib/publicData.js";
+import { getSellerBySlug, getSellerProducts, getStoreReels } from "../../lib/publicData.js";
+import { isOn } from "../../lib/features.js";
+import StoreReels from "../../components/StoreReels.jsx";
 import { fmt } from "../../lib/format.js";
 import { Phone } from "../../components/Brand.jsx";
 import { LOGO_HORIZ } from "../../prototype/brand.js";
@@ -26,9 +28,12 @@ export default function SellerPage() {
     let alive = true;
     (async () => {
       const seller = await getSellerBySlug(sellerSlug.toLowerCase());
-      const products = seller ? await getSellerProducts(seller.id) : [];
+      const [products, reels] = seller ? await Promise.all([
+        getSellerProducts(seller.id),
+        seller.store && isOn(seller, "reels") ? getStoreReels(seller.id) : [],
+      ]) : [[], []];
       if (!alive) return;
-      setState({ loading: false, seller, products });
+      setState({ loading: false, seller, products, reels });
       if (seller) document.title = `${seller.name} · Haceme Precio`;
       if (seller) trackVisit(seller.id);
     })();
@@ -38,7 +43,7 @@ export default function SellerPage() {
 
   if (state.loading) return <Phone><Loader className="py-24" /></Phone>;
   if (!state.seller) return <NotFound />;
-  const { seller, products } = state;
+  const { seller, products, reels } = state;
   const active = products.filter((p) => p.status === "activa");
   const LIQ = "🔥 Liquidación";
   const hasLiq = products.some((p) => p.liquidation && p.status === "activa");
@@ -109,6 +114,7 @@ export default function SellerPage() {
         </ul>
         </>
       )}
+      {seller.store && <StoreReels reels={reels} store={seller.store} sellerSlug={seller.slug} className="mt-10" />}
       {(reviews?.count > 0 || seller.store?.faq?.length > 0) && (
         <div className={`mt-10 grid gap-8 px-4 lg:px-8 ${reviews?.count > 0 && seller.store?.faq?.length > 0 ? "lg:grid-cols-2" : ""}`}>
           <ReviewList summary={reviews} oneColumn={seller.store?.faq?.length > 0} />
