@@ -12,6 +12,9 @@
 @keyframes hp-drop { 0%, 20% { transform: translateY(-70px); opacity: 0; } 35% { opacity: 1; } 45%, 70% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hp-anim, .hp-anim * { animation: none !important; } }
 
+/* Deslizar para confirmar: la bolita se asoma a la derecha cuando espera el segundo toque */
+@keyframes hp-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(10px); } }
+
 /* «$» que se dibuja (cargando) */
 @keyframes hp-draw { 0% { stroke-dashoffset: 100; } 55%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
 .hp-draw { stroke-dasharray: 100; animation: hp-draw 1.6s ease-in-out infinite; }

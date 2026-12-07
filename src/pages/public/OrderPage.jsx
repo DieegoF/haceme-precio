@@ -6,6 +6,7 @@ import { StoreAvatar } from "../../components/StoreBrand.jsx";
 import { getMyOrders, cancelMyOrder, orderError, ORDER_STATUS, payOrder, syncOrderPayment, chooseTransfer, notifyTransfer } from "../../lib/cart.js";
 import { useNow, left, waLink } from "../../lib/offers.js";
 import { fmt } from "../../lib/format.js";
+import SlideToConfirm from "../../components/SlideToConfirm.jsx";
 import { ReviewBox } from "../../components/Reviews.jsx";
 import { PaidAnim } from "../../components/Moments.jsx";
 
@@ -142,6 +143,8 @@ function TransferBox({ o, onChange, onError }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const run = async (fn) => { setBusy(true); onError(""); try { await fn(o.id); await onChange(); } catch (e) { onError(orderError(e)); } setBusy(false); };
+  // Avisar «Ya transferí»: si falla, la bolita vuelve al inicio y se muestra el error.
+  const notify = async () => { onError(""); try { await notifyTransfer(o.id); } catch (e) { onError(orderError(e)); throw e; } await onChange(); };
   if (o.pay_mode !== "transferencia") {
     if (!o.seller.accepts_transfer) return null;
     return <button disabled={busy} onClick={() => run(chooseTransfer)} className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-2xl text-[15px] font-semibold ring-1 ring-zinc-300 disabled:opacity-50">Prefiero pagar por transferencia</button>;
@@ -158,7 +161,11 @@ function TransferBox({ o, onChange, onError }) {
       <button onClick={copy} className="mt-3 flex min-h-[44px] w-full items-center justify-center rounded-2xl text-[14px] font-semibold ring-1 ring-zinc-300">{copied ? "Alias copiado ✓" : "Copiar alias"}</button>
       {o.transfer_notified_at
         ? <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-[13px] text-emerald-900 ring-1 ring-emerald-200">Le avisamos a {o.seller.name} que transferiste. Te confirma cuando le llegue.</p>
-        : <button disabled={busy} onClick={() => run(notifyTransfer)} className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-ink text-[15px] font-semibold text-white disabled:opacity-50">Ya transferí</button>}
+        : <>
+            <SlideToConfirm className="mt-2" tone="ink" onConfirm={notify}
+              label="Deslizá si ya transferiste" confirmingLabel="Avisando…" doneLabel="¡Avisado!" tapHint="Tocá de nuevo para avisar" />
+            <p className="mt-1.5 text-center text-[11px] text-zinc-500">Hacelo después de transferir: le avisamos a {o.seller.name}.</p>
+          </>}
     </section>
   );
 }

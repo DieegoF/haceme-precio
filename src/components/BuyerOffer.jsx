@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import SlideToConfirm from "./SlideToConfirm.jsx";
 import { X, Clock, CheckCircle2, XCircle, MessageCircle, Copy, ShieldCheck } from "lucide-react";
 import { buyerToken, submitOffer, getMyOffers, answerCounter, offerError, savedBuyer, saveBuyer, useNow, left, hhmm, payOffer, syncOfferPayment } from "../lib/offers.js";
 import { fmt, parseMoney, moneyInput } from "../lib/format.js";
@@ -129,14 +130,17 @@ function SaveLink({ product }) {
 }
 
 function PayButton({ o }) {
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const pay = async () => { setBusy(true); setErr(""); try { window.location.href = await payOffer(o.id); } catch { setErr("No pudimos abrir Mercado Pago. Probá de nuevo en un momento."); setBusy(false); } };
+  const pay = async () => {
+    setErr("");
+    try { window.location.href = await payOffer(o.id); }
+    catch (e) { setErr("No pudimos abrir Mercado Pago. Probá de nuevo en un momento."); throw e; }
+  };
   return (
     <>
-      <button disabled={busy} onClick={pay} className="mt-3 flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#009EE3] text-[16px] font-semibold text-white disabled:opacity-50">
-        {busy ? "Abriendo Mercado Pago…" : `Pagar ${fmt(o.amount)} con Mercado Pago`}
-      </button>
+      <SlideToConfirm className="mt-3" tone="mp" onConfirm={pay} resetAfter={null}
+        label={`Deslizá para pagar ${fmt(o.amount)}`} confirmingLabel="Abriendo Mercado Pago…" doneLabel="Te llevamos a Mercado Pago…" />
+      <p className="mt-1.5 text-center text-[11px] text-emerald-900/70">Arrastrá la flecha hasta el final, o tocala dos veces.</p>
       {err && <p className="mt-2 text-[13px] font-semibold text-rose-700">{err}</p>}
     </>
   );
