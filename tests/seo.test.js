@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { robotsTxt, sitemapXml, llmsTxt, homeJsonLd, productJsonLd, jsonLdScript, isNoindexPath, isAppPath, STATIC_PAGES } from "../src/lib/seo.js";
+import { indexNowPayload, INDEXNOW_KEY, robotsTxt, sitemapXml, llmsTxt, homeJsonLd, productJsonLd, jsonLdScript, isNoindexPath, isAppPath, STATIC_PAGES } from "../src/lib/seo.js";
 import { FAQS } from "../src/lib/faqs.js";
 
 const O = "https://hacemeprecio.diegodev.com.ar";
@@ -72,5 +72,17 @@ describe("llms.txt", () => {
     expect(t.startsWith("# Haceme Precio")).toBe(true);
     expect(t).toContain("$10.000 por mes");
     expect(t).toContain(FAQS[0][0]);
+  });
+});
+
+describe("IndexNow", () => {
+  it("la clave cumple el formato del protocolo (8 a 128 letras, números o guiones)", () => {
+    expect(INDEXNOW_KEY).toMatch(/^[a-zA-Z0-9-]{8,128}$/);
+  });
+  it("arma el aviso solo con direcciones propias y sin repetir", () => {
+    const b = indexNowPayload(O, [`${O}/a`, `${O}/a`, "https://otro.com/x", "no es url", `${O}/b/c`]);
+    expect(b.host).toBe("hacemeprecio.diegodev.com.ar");
+    expect(b.keyLocation).toBe(`${O}/${INDEXNOW_KEY}.txt`);
+    expect(b.urlList).toEqual([`${O}/a`, `${O}/b/c`]);
   });
 });

@@ -199,3 +199,21 @@ export function storeJsonLd(url, s) {
 
 // <script> seguro: un «<» dentro de un texto no puede cerrar la etiqueta.
 export const jsonLdScript = (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}</script>`;
+
+// ---------------------------------------------------------------------
+// IndexNow: avisa a Bing (y a los buscadores que lo comparten: Yandex, Seznam, Naver…) apenas
+// cambia una página, en vez de esperar a que la rastreen. Bing alimenta la búsqueda de ChatGPT.
+// La clave es pública por diseño: se publica en /<clave>.txt para probar que el sitio es nuestro.
+// ---------------------------------------------------------------------
+export const INDEXNOW_KEY = "c5c34418215b2faf090e49d92477fade";
+export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
+export const INDEXNOW_MAX_URLS = 10000; // máximo por pedido según el protocolo
+
+// Cuerpo del aviso: solo direcciones de nuestro sitio, sin repetir, hasta el máximo permitido.
+export function indexNowPayload(origin, urls, key = INDEXNOW_KEY) {
+  const host = new URL(origin).host;
+  const urlList = [...new Set(urls)].filter((u) => {
+    try { return new URL(u).host === host; } catch { return false; }
+  }).slice(0, INDEXNOW_MAX_URLS);
+  return { host, key, keyLocation: `${origin}/${key}.txt`, urlList };
+}
