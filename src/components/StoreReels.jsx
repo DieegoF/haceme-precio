@@ -79,7 +79,7 @@ export function ReelThumb({ reel, color = "#1C1B19", className = "" }) {
 }
 
 // Dentro del embed de Instagram (326 px de ancho) el video vertical ocupa este recuadro:
-const IG = { width: 326, height: 720, box: { left: 47, top: 54, w: 219, h: 388 } };
+const IG = { width: 326, height: 720, box: { left: 53, top: 54, w: 219, h: 388 } };
 function IgPreview({ reel, className = "" }) {
   const ref = useRef(null);
   const [size, setSize] = useState(null);
