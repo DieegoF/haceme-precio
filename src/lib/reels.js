@@ -71,6 +71,14 @@ export function playerSrc(reel) {
   return `https://www.instagram.com/${kind}/${reel.video_id}/embed/`;
 }
 
+// Reproductor quieto (sin autoplay ni controles) para usar como portada cuando la red no da imagen.
+export function previewSrc(reel) {
+  if (!reel || !validReelId(reel.platform, reel.video_id)) return null;
+  if (reel.platform === "instagram") return playerSrc(reel);
+  const q = new URLSearchParams({ autoplay: "0", controls: "0", progress_bar: "0", play_button: "0", volume_control: "0", fullscreen_button: "0", timestamp: "0", music_info: "0", description: "0", rel: "0", native_context_menu: "0", closed_caption: "0" });
+  return `https://www.tiktok.com/player/v1/${reel.video_id}?${q}`;
+}
+
 // Link para abrir el video en la app de la red.
 export function openUrl(reel) {
   if (!reel) return null;

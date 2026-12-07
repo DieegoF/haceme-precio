@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, ExternalLink, Play, ShoppingBag, X } from "lucide-react";
-import { PLATFORMS, openUrl, playerSrc, thumbSrc } from "../lib/reels.js";
+import { PLATFORMS, openUrl, playerSrc, previewSrc, thumbSrc } from "../lib/reels.js";
 
 // «Mirá nuestros videos»: fila de tarjetas verticales que se desliza a los costados.
 // En la fila solo hay portadas (livianas); el video de verdad se carga de a uno, en el visor.
@@ -59,14 +59,54 @@ export function PlatformTag({ platform, className = "" }) {
   );
 }
 
-// Portada que pide nuestro servidor. Si la red no la da, una tarjeta con el color de la tienda.
+// Portada de la tarjeta (sin reproducir).
+// - TikTok: la imagen de portada que pide nuestro servidor (las de la red vencen).
+// - Instagram no da imagen de portada sin token: mostramos el embed oficial quieto, recortado al video.
+// - Si algo falla: el reproductor de TikTok en pausa, y si tampoco, el color de la tienda.
 export function ReelThumb({ reel, color = "#1C1B19", className = "" }) {
   const [failed, setFailed] = useState(false);
-  const src = thumbSrc(reel);
+  const src = reel.platform === "tiktok" ? thumbSrc(reel) : null;
+  if (reel.platform === "instagram") return <IgPreview reel={reel} className={className} />;
   if (failed || !src) {
-    return <span className={`absolute inset-0 ${className}`} style={{ background: `linear-gradient(160deg, ${color} 0%, #1C1B19 100%)` }} />;
+    const still = previewSrc(reel);
+    return (
+      <span className={`absolute inset-0 overflow-hidden ${className}`} style={{ background: `linear-gradient(160deg, ${color} 0%, #1C1B19 100%)` }}>
+        {still && <iframe src={still} title="" aria-hidden="true" tabIndex={-1} loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full border-0" />}
+      </span>
+    );
   }
   return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className={`absolute inset-0 h-full w-full object-cover ${className}`} />;
+}
+
+// Dentro del embed de Instagram (326 px de ancho) el video vertical ocupa este recuadro:
+const IG = { width: 326, height: 720, box: { left: 47, top: 54, w: 219, h: 388 } };
+function IgPreview({ reel, className = "" }) {
+  const ref = useRef(null);
+  const [size, setSize] = useState(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const src = playerSrc(reel);
+  let style = { display: "none" };
+  if (size?.h) {
+    // Escalamos para que el video llene la tarjeta (un poco de más, para que no asomen bordes) y lo centramos.
+    const k = Math.max(size.h / IG.box.h, size.w / IG.box.w) * 1.06;
+    const left = (size.w - IG.box.w * k) / 2 - IG.box.left * k;
+    const top = (size.h - IG.box.h * k) / 2 - IG.box.top * k;
+    style = { width: IG.width, height: IG.height, transform: `translate(${left}px, ${top}px) scale(${k})`, transformOrigin: "0 0" };
+  }
+  return (
+    <span ref={ref} className={`absolute inset-0 overflow-hidden bg-zinc-900 ${className}`}>
+      {src && <iframe src={src} title="" aria-hidden="true" tabIndex={-1} loading="lazy" scrolling="no"
+        className="pointer-events-none absolute left-0 top-0 border-0 bg-black" style={style} />}
+    </span>
+  );
 }
 
 // Visor a pantalla completa: un video a la vez, con flechas, deslizar (arriba y abajo del video) y teclado.

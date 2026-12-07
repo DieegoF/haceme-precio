@@ -139,7 +139,7 @@ describe("comparación de costos", () => {
   });
 });
 
-const { parseReelUrl, playerSrc, thumbSrc, validReelId, move } = await import("../src/lib/reels.js");
+const { parseReelUrl, playerSrc, previewSrc, thumbSrc, validReelId, move } = await import("../src/lib/reels.js");
 
 describe("videos de la tienda (TikTok e Instagram)", () => {
   it("reconoce links de TikTok", () => {
@@ -174,6 +174,11 @@ describe("videos de la tienda (TikTok e Instagram)", () => {
     expect(playerSrc({ platform: "instagram", video_id: "../../x" })).toBe(null);
     expect(validReelId("tiktok", "abc")).toBe(false);
     expect(thumbSrc({ platform: "instagram", video_id: "C3xYz_12AbC", kind: "reel" })).toBe("/api/reels/thumb?p=instagram&id=C3xYz_12AbC");
+  });
+  it("arma la portada quieta (sin autoplay) para cuando no hay imagen", () => {
+    expect(previewSrc({ platform: "tiktok", video_id: "7301234567890123456" })).toContain("autoplay=0");
+    expect(previewSrc({ platform: "instagram", video_id: "C3xYz_12AbC", kind: "reel" })).toBe("https://www.instagram.com/reel/C3xYz_12AbC/embed/");
+    expect(previewSrc({ platform: "tiktok", video_id: "x" })).toBe(null);
   });
   it("ordena la lista", () => {
     expect(move(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
