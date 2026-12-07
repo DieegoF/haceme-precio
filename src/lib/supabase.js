@@ -12,6 +12,7 @@ const url = isProdHost ? import.meta.env.VITE_SUPABASE_URL_PROD : import.meta.en
 const key = isProdHost ? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY_PROD : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export const supabaseConfigured = Boolean(url && key);
-export const supabase = supabaseConfigured ? createClient(url, key) : null;
+// Solo en el navegador: el prerender del build (Node) arma HTML estático y no necesita la base.
+export const supabase = supabaseConfigured && typeof window !== "undefined" ? createClient(url, key) : null;
 export const supabaseUrl = url;
 export const supabaseKey = key;

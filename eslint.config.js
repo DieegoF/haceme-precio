@@ -5,7 +5,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default [
-  { ignores: ["dist", "node_modules", "supabase/functions"] },
+  { ignores: ["dist", "dist-ssr", "node_modules", "supabase/functions"] },
   { linterOptions: { reportUnusedDisableDirectives: "off" } },
   {
     files: ["src/**/*.{js,jsx}"],
@@ -26,7 +26,7 @@ export default [
     },
   },
   {
-    files: ["server.js", "*.config.js", "tests/**/*.js"],
+    files: ["server.js", "*.config.js", "tests/**/*.js", "scripts/**/*.mjs", "tests/**/*.mjs"],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { ...globals.node } },
     rules: { ...js.configs.recommended.rules, "no-unused-vars": "warn" },
   },
